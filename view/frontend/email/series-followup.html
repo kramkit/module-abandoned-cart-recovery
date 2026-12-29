@@ -1,0 +1,16 @@
+<!--@subject {{trans "Still considering your cart at %store_name?" store_name=$store.frontend_name}} @-->
+<!--@vars {
+"var store.frontend_name":"Store name",
+"var open_url":"Private cart review URL",
+"var code":"Private cart review code",
+"var cart_summary":"Available item summary",
+"var has_cart_summary":"Whether an item summary is available",
+"var unsubscribe_url":"Permanent cart marketing unsubscribe URL"
+} @-->
+{{template config_path="design/email/header_template"}}
+<p>{{trans "You asked for follow-ups about your guest cart at %store_name. You can review available items and current prices before checkout." store_name=$store.frontend_name}}</p>
+{{depend has_cart_summary}}{{var cart_summary|raw}}{{/depend}}
+<p><a href="{{var open_url|escape}}">{{trans "Review my cart"}}</a></p>
+<p>{{trans "Open the link while signed out. If the code field is empty, paste this code."}}<br><code>{{var code|escape}}</code></p>
+<p><a href="{{var unsubscribe_url|escape}}">{{trans "Permanently unsubscribe from cart marketing"}}</a></p>
+{{template config_path="design/email/footer_template"}}

@@ -1,0 +1,39 @@
+<?php
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Escaper $escaper */
+/** @var Template $block */
+$offer = $block->getViewModel()->offer();
+if (!$offer) {
+    return;
+}
+?>
+<details class="block cart-reminder" id="guest-cart-reminder">
+    <summary><?= $escaper->escapeHtml($offer['pending'] ? __('Manage my reminder') : __('Remind me later')) ?></summary>
+    <?php if ($offer['preview']): ?>
+        <p><?= $escaper->escapeHtml(__('Preview only. No address is collected and no email will be sent.')) ?></p>
+    <?php else: ?>
+        <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('cartrecovery/guest/act')) ?>">
+            <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+            <input type="hidden" name="signature" value="<?= $escaper->escapeHtmlAttr($offer['signature']) ?>">
+            <?php if ($offer['pending']): ?>
+                <p><?= $escaper->escapeHtml(__('Check your inbox to confirm your address if you have not already done so.')) ?></p>
+                <button type="submit" class="action secondary" name="operation" value="cancel">
+                    <?= $escaper->escapeHtml(__('Cancel my reminder')) ?>
+                </button>
+            <?php else: ?>
+                <label for="guest-reminder-email"><?= $escaper->escapeHtml(__('Email address')) ?></label>
+                <input id="guest-reminder-email" type="email" name="email" required maxlength="254" autocomplete="email">
+                <p><label><input type="checkbox" name="agree" value="1" required>
+                    <?= $escaper->escapeHtml(__('Send me a verification email and one reminder after %1 minutes of cart inactivity. No newsletter.', $offer['delay'])) ?>
+                </label></p>
+                <button type="submit" class="action secondary" name="operation" value="request">
+                    <?= $escaper->escapeHtml(__('Email me a verification link')) ?>
+                </button>
+            <?php endif; ?>
+        </form>
+    <?php endif; ?>
+</details>

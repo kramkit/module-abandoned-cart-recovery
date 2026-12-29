@@ -1,0 +1,15 @@
+<?php
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$token = $block->getViewModel()->token();
+?>
+<?php if ($token): ?>
+    <p><?= $escaper->escapeHtml(__('Permanently stop cart marketing on all stores and contact channels linked to this address. You can still ask for a one-time cart reminder.')) ?></p>
+    <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('cartrecovery/campaign/confirm', ['_secure' => true])) ?>">
+        <?= $block->getBlockHtml('formkey') ?>
+        <input type="hidden" name="token" value="<?= $escaper->escapeHtmlAttr($token) ?>">
+        <button type="submit" class="action primary"><?= $escaper->escapeHtml(__('Permanently unsubscribe')) ?></button>
+    </form>
+<?php elseif ($block->getRequest()->getParam('token') !== null): ?>
+    <p><?= $escaper->escapeHtml(__('This link is unavailable. Open the unsubscribe link from your cart marketing message.')) ?></p>
+<?php endif; ?>

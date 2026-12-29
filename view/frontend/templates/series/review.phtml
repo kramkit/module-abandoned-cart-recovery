@@ -1,0 +1,60 @@
+<?php
+declare(strict_types=1);
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Escaper $escaper */
+/** @var Template $block */
+$review = $block->getData('review');
+?>
+<form class="recovery-review" method="post" action="<?= $escaper->escapeUrl($block->getUrl('cartrecovery/series/act', ['_secure' => true])) ?>">
+    <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+    <?php if (!$review): ?>
+        <p><?= $escaper->escapeHtml(__('Use the code from your email. Nothing changes until you choose an action.')) ?></p>
+        <label for="recovery-code"><?= $escaper->escapeHtml(__('Email code')) ?></label>
+        <input type="password" name="code" id="recovery-code" autocomplete="off" maxlength="64" required pattern="[a-f0-9]{64}">
+        <div class="recovery-actions">
+            <?php foreach (['confirm' => __('Confirm cart follow-ups'), 'review' => __('Review cart')] as $action => $label): ?>
+                <button type="submit" class="action secondary" name="operation" value="<?= $escaper->escapeHtmlAttr($action) ?>">
+                    <?= $escaper->escapeHtml($label) ?>
+                </button>
+            <?php endforeach; ?>
+        </div>
+    <?php else: ?>
+        <input type="hidden" name="code" value="<?= $escaper->escapeHtmlAttr($block->getData('code')) ?>">
+        <input type="hidden" name="proof" value="<?= $escaper->escapeHtmlAttr($review['proof']) ?>">
+        <p><?= $escaper->escapeHtml(__('Your current cart contains %1 product lines.', $review['current_count'])) ?></p>
+        <ul class="recovery-items">
+            <?php foreach ($review['lines'] as $line): ?>
+                <li>
+                    <strong><?= $escaper->escapeHtml($line['name']) ?></strong>
+                    <span><?= $escaper->escapeHtml(__('Quantity %1', $line['qty'])) ?></span>
+                    <?php if ($line['price'] !== null): ?>
+                        <span><?= $escaper->escapeHtml($line['variant']) ?></span>
+                        <span><?= $escaper->escapeHtml(__('%1 %2 each', $review['currency'], $line['price'])) ?></span>
+                    <?php endif; ?>
+                    <span><?= $escaper->escapeHtml(match ($line['state']) {
+                        'available' => __('Available'),
+                        'repriced' => __('Price changed'),
+                        'reselect' => __('Options need review. Add this item manually.'),
+                        default => __('Unavailable. This item will be skipped.')
+                    }) ?></span>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+        <p><?= $escaper->escapeHtml($review['same_cart'] ? __('This is already your current cart.')
+            : __('Only available items will be added. Merging adds quantities. Replacing starts a fresh cart. Discounts, shipping and tax are recalculated.')) ?></p>
+        <div class="recovery-actions">
+            <?php foreach ($review['choices'] as $choice): ?>
+                <button type="submit" class="action secondary" name="operation" value="<?= $escaper->escapeHtmlAttr($choice) ?>">
+                    <?= $escaper->escapeHtml(match ($choice) {
+                        'merge' => __('Add to my current cart'),
+                        'replace' => $review['current_count'] ? __('Replace my current cart') : __('Restore available items'),
+                        default => __('Keep my current cart')
+                    }) ?>
+                </button>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+</form>

@@ -1,0 +1,269 @@
+<?php
+/** @var \Magento\Backend\Block\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \KramKit\AbandonedCartRecovery\ViewModel\Operations\Dashboard $view */
+
+use KramKit\AbandonedCartRecovery\Model\Operations\Filters;
+use KramKit\AbandonedCartRecovery\Model\Operations\QueueHealth;
+
+$view = $block->getViewModel();
+$data = $view->data();
+$filter = $data['filter'];
+$params = array_intersect_key($filter, array_flip(['store', 'source', 'status', 'from', 'to']));
+$today = gmdate('Y-m-d', $data['now']);
+?>
+<div class="kramkit-recovery-operations">
+    <form action="<?= $escaper->escapeUrl($block->getUrl('kramkit_recovery/operations/index')) ?>" method="get">
+        <fieldset class="admin__fieldset recovery-fields">
+            <div class="recovery-field">
+                <label for="recovery-operations-store"><?= $escaper->escapeHtml(__('Store View')) ?></label>
+                <select id="recovery-operations-store" name="store" class="admin__control-select" required>
+                    <?php if (!$filter['store']): ?>
+                        <option value=""><?= $escaper->escapeHtml(__('Select store view')) ?></option>
+                    <?php endif ?>
+                    <?php foreach ($data['stores'] as $id => $name): ?>
+                        <option value="<?= (int)$id ?>"<?= $id === $filter['store'] ? ' selected' : '' ?>>
+                            <?= $escaper->escapeHtml($name) ?>
+                        </option>
+                    <?php endforeach ?>
+                </select>
+            </div>
+            <div class="recovery-field">
+                <label for="recovery-operations-from"><?= $escaper->escapeHtml(__('From Date (UTC)')) ?></label>
+                <input class="admin__control-text" type="date" id="recovery-operations-from" name="from" required
+                       max="<?= $escaper->escapeHtmlAttr($today) ?>"
+                       value="<?= $escaper->escapeHtmlAttr($filter['from']) ?>">
+            </div>
+            <div class="recovery-field">
+                <label for="recovery-operations-to"><?= $escaper->escapeHtml(__('Through Date (UTC)')) ?></label>
+                <input class="admin__control-text" type="date" id="recovery-operations-to" name="to" required
+                       max="<?= $escaper->escapeHtmlAttr($today) ?>"
+                       value="<?= $escaper->escapeHtmlAttr($filter['to']) ?>">
+            </div>
+            <div class="recovery-field">
+                <label for="recovery-operations-source"><?= $escaper->escapeHtml(__('Decision Type')) ?></label>
+                <select id="recovery-operations-source" name="source" class="admin__control-select">
+                    <?php foreach (Filters::SOURCES as $source): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($source) ?>"
+                            <?= $source === $filter['source'] ? ' selected' : '' ?>>
+                            <?= $escaper->escapeHtml($view->source($source)) ?>
+                        </option>
+                    <?php endforeach ?>
+                </select>
+            </div>
+            <div class="recovery-field">
+                <label for="recovery-operations-status"><?= $escaper->escapeHtml(__('Decision Status')) ?></label>
+                <select id="recovery-operations-status" name="status" class="admin__control-select">
+                    <option value=""><?= $escaper->escapeHtml(__('All statuses')) ?></option>
+                    <?php foreach (Filters::STATUSES[$filter['source']] as $status): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($status) ?>"
+                            <?= $status === $filter['status'] ? ' selected' : '' ?>>
+                            <?= $escaper->escapeHtml($view->status($status)) ?>
+                        </option>
+                    <?php endforeach ?>
+                </select>
+            </div>
+            <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Apply Filters')) ?></button>
+        </fieldset>
+    </form>
+
+    <?php if (!$filter['store']): ?>
+        <p><?= $escaper->escapeHtml(__('Select an existing storefront view to see recovery operations.')) ?></p>
+    <?php else: ?>
+        <section aria-labelledby="recovery-queue-heading">
+            <h2 id="recovery-queue-heading"><?= $escaper->escapeHtml(__('Queues and Cron')) ?></h2>
+            <p><?= $escaper->escapeHtml(__('Queue snapshot for the selected store view as of %1 UTC.',
+                gmdate('Y-m-d H:i:s', $data['now']))) ?></p>
+            <div class="recovery-table">
+                <table class="data-grid">
+                    <thead>
+                    <tr>
+                        <?php foreach ([__('Queue'), __('Waiting'), __('Due Now'), __('Oldest Due Time (UTC)'),
+                            __('Oldest Due Age'), __('In Flight'), __('Oldest Handoff Started (UTC)')] as $heading): ?>
+                            <th scope="col"><?= $escaper->escapeHtml($heading) ?></th>
+                        <?php endforeach ?>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <?php foreach ($data['queues'] as $type => $queue): ?>
+                        <tr>
+                            <th scope="row"><?= $escaper->escapeHtml($view->source($type)) ?></th>
+                            <td><?= (int)$queue['queued'] ?></td>
+                            <td><?= (int)$queue['due'] ?></td>
+                            <td><?= $escaper->escapeHtml($queue['oldest_due'] ?? __('—')) ?></td>
+                            <td><?= $escaper->escapeHtml($view->age($queue['oldest_due_seconds'])) ?></td>
+                            <td><?= (int)$queue['in_flight'] ?></td>
+                            <td><?= $escaper->escapeHtml($queue['oldest_in_flight'] ?? __('—')) ?></td>
+                        </tr>
+                    <?php endforeach ?>
+                    </tbody>
+                </table>
+            </div>
+            <p><?= $escaper->escapeHtml(__('Waiting includes future work. Unverified guest requests are waiting for the shopper. The channel worker handles both campaign messages and verification.')) ?></p>
+            <h3><?= $escaper->escapeHtml(__('Magento Cron History')) ?></h3>
+            <p><?= $escaper->escapeHtml(__('Workers run once a minute across store views. This view uses up to 24 hours of retained cron history and flags runs after %1 minutes. A successful run does not confirm a message was sent.', QueueHealth::STALE_MINUTES)) ?></p>
+            <div class="recovery-table">
+                <table class="data-grid">
+                    <thead>
+                    <tr>
+                        <?php foreach ([__('Worker'), __('Health'), __('Latest Finished Result'),
+                            __('Latest Finished Run Scheduled (UTC)'), __('Last Success (UTC)')] as $heading): ?>
+                            <th scope="col"><?= $escaper->escapeHtml($heading) ?></th>
+                        <?php endforeach ?>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <?php foreach ($data['cron'] as $type => $row): ?>
+                        <tr>
+                            <th scope="row"><?= $escaper->escapeHtml($view->source($type)) ?></th>
+                            <td><?= $escaper->escapeHtml($view->health($row['health'])) ?></td>
+                            <td><?= $escaper->escapeHtml($row['last_status'] ? $view->status($row['last_status']) : __('—')) ?></td>
+                            <td><?= $escaper->escapeHtml($row['last_scheduled'] ?? __('—')) ?></td>
+                            <td><?= $escaper->escapeHtml($row['last_success'] ?? __('—')) ?></td>
+                        </tr>
+                    <?php endforeach ?>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <?php if ($filter['range'] === null): ?>
+            <p class="message message-error">
+                <?= $escaper->escapeHtml(__('Select up to %1 UTC calendar days ending today or earlier.', Filters::MAX_DAYS)) ?>
+            </p>
+        <?php else: ?>
+            <section aria-labelledby="recovery-cohort-heading">
+                <h2 id="recovery-cohort-heading"><?= $escaper->escapeHtml(__('Account Campaign Outcomes by Assignment Date')) ?></h2>
+                <p><?= $escaper->escapeHtml(__('Assignments from %1 through %2 (UTC) across account campaign revisions, including holdouts.',
+                    $filter['from'], $filter['to'])) ?></p>
+                <p><?= $escaper->escapeHtml(__('Each stage counts assignments once. Submissions are confirmed handoffs. Verified returns require the assigned account. Orders must follow a verified return and match the account, store view and assignment currency. Events must occur within the assignment outcome window. Open windows can still accrue outcomes.')) ?></p>
+                <div class="recovery-table">
+                    <table class="data-grid">
+                        <thead>
+                        <tr>
+                            <?php foreach ([__('Currency'), __('Assigned'), __('Windows Closed'),
+                                __('Submitted / Assigned'), __('Verified Return / Submitted'),
+                                __('Ordered After Return / Verified Return')] as $heading): ?>
+                                <th scope="col"><?= $escaper->escapeHtml($heading) ?></th>
+                            <?php endforeach ?>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <?php foreach ($data['cohorts'] as $currency => $row): ?>
+                            <tr>
+                                <th scope="row"><?= $escaper->escapeHtml($currency) ?></th>
+                                <td><?= (int)$row['assigned'] ?></td>
+                                <td><?= (int)$row['complete'] ?></td>
+                                <td><?= $escaper->escapeHtml($view->rate($row['submitted'], $row['assigned'])) ?></td>
+                                <td><?= $escaper->escapeHtml($view->rate($row['returned'], $row['submitted'])) ?></td>
+                                <td><?= $escaper->escapeHtml($view->rate($row['ordered'], $row['returned'])) ?></td>
+                            </tr>
+                        <?php endforeach ?>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section aria-labelledby="recovery-decisions-heading">
+                <h2 id="recovery-decisions-heading"><?= $escaper->escapeHtml(__('Retained Decisions')) ?></h2>
+                <p><?= $escaper->escapeHtml(__('%1 determines the selected dates. Rows show the current retained status.',
+                    $view->dateBasis($filter['source']))) ?></p>
+                <?php if (in_array($filter['source'], ['guest', 'guest_series'], true)): ?>
+                    <p><?= $escaper->escapeHtml(__('Guest records store the request time without a separate last update time.')) ?></p>
+                <?php endif ?>
+                <p><?= $escaper->escapeHtml(__('If a handoff is uncertain, check the transport or provider record before making contact. Magento does not retry an uncertain handoff.')) ?></p>
+                <div class="recovery-links">
+                    <span><?= $escaper->escapeHtml(__('Up to %1 matching records, newest first.', Filters::ROW_LIMIT)) ?></span>
+                    <?php if ($view->canExport()): ?>
+                        <a class="action-secondary"
+                           href="<?= $escaper->escapeUrl($block->getUrl('kramkit_recovery/operations/export', ['_query' => $params])) ?>">
+                            <?= $escaper->escapeHtml(__('Download Decision CSV')) ?>
+                        </a>
+                    <?php endif ?>
+                </div>
+                <?php if (!$data['rows']): ?>
+                    <p><?= $escaper->escapeHtml(__('No retained decisions match this page and filters.')) ?></p>
+                <?php else: ?>
+                    <div class="recovery-table">
+                        <table class="data-grid">
+                            <thead>
+                            <tr>
+                                <?php foreach ([__('Reference'), __('Status'), __('Dispatch Reason'), __('Campaign / Revision'),
+                                    __('Step / Channel'), __('Recorded At (UTC)'), __('Last Updated (UTC)'),
+                                    __('Next Due (UTC)')] as $heading): ?>
+                                    <th scope="col"><?= $escaper->escapeHtml($heading) ?></th>
+                                <?php endforeach ?>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <?php foreach ($data['rows'] as $row): ?>
+                                <tr>
+                                    <th scope="row">ref-<?= $escaper->escapeHtml($row['reference']) ?></th>
+                                    <td><?= $escaper->escapeHtml($view->status($row['status'])) ?></td>
+                                    <td><?= $escaper->escapeHtml($view->reason($row['reason'])) ?></td>
+                                    <td><?= $row['campaign_id'] === null ? $escaper->escapeHtml(__('—'))
+                                            : (int)$row['campaign_id'] . ' / ' . (int)$row['revision'] ?></td>
+                                    <td><?= $row['step'] === null ? $escaper->escapeHtml(__('—')) : (int)$row['step'] + 1 ?>
+                                        / <?= $escaper->escapeHtml($view->channel($row['channel'])) ?></td>
+                                    <td><?= $escaper->escapeHtml($row['recorded_at']) ?></td>
+                                    <td><?= $escaper->escapeHtml($row['updated_at'] ?? __('—')) ?></td>
+                                    <td><?= $escaper->escapeHtml($row['due_at'] ?? __('—')) ?></td>
+                                </tr>
+                            <?php endforeach ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif ?>
+                <?php if ($filter['page'] > 1 || $data['next']): ?>
+                    <nav class="recovery-links" aria-label="<?= $escaper->escapeHtmlAttr(__('Decision pages')) ?>">
+                        <?php if ($filter['page'] > 1): ?>
+                            <a href="<?= $escaper->escapeUrl($block->getUrl('kramkit_recovery/operations/index',
+                                ['_query' => $params + ['p' => $filter['page'] - 1]])) ?>">
+                                <?= $escaper->escapeHtml(__('Previous Page')) ?>
+                            </a>
+                        <?php endif ?>
+                        <span><?= $escaper->escapeHtml(__('Page %1', $filter['page'])) ?></span>
+                        <?php if ($data['next']): ?>
+                            <a href="<?= $escaper->escapeUrl($block->getUrl('kramkit_recovery/operations/index',
+                                ['_query' => $params + ['p' => $filter['page'] + 1]])) ?>">
+                                <?= $escaper->escapeHtml(__('Next Page')) ?>
+                            </a>
+                        <?php endif ?>
+                    </nav>
+                <?php endif ?>
+            </section>
+        <?php endif ?>
+
+        <?php if ($view->canSuppress()): ?>
+            <section aria-labelledby="recovery-suppression-heading">
+                <h2 id="recovery-suppression-heading"><?= $escaper->escapeHtml(__('Email Suppressions')) ?></h2>
+                <p><?= $escaper->escapeHtml(__('Suppression applies across store views. A hard bounce stops requested and marketing email. A requested-email opt-out stops requested email. A marketing opt-out stops campaign marketing for the address and matching accounts.')) ?></p>
+                <form action="<?= $escaper->escapeUrl($block->getUrl('kramkit_recovery/operations/suppression',
+                    ['_query' => $params])) ?>" method="post">
+                    <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+                    <fieldset class="admin__fieldset recovery-fields">
+                        <div class="recovery-field">
+                            <label for="recovery-block-email"><?= $escaper->escapeHtml(__('Email Address')) ?></label>
+                            <input class="admin__control-text" type="email" id="recovery-block-email" name="email"
+                                   autocomplete="off" maxlength="254" required>
+                        </div>
+                        <div class="recovery-field">
+                            <label for="recovery-block-intent"><?= $escaper->escapeHtml(__('Action')) ?></label>
+                            <select class="admin__control-select" id="recovery-block-intent" name="intent">
+                                <option value="lookup"><?= $escaper->escapeHtml(__('Look Up Suppression')) ?></option>
+                                <option value="hard_bounce"><?= $escaper->escapeHtml(__('Record Hard Bounce')) ?></option>
+                                <option value="service_opt_out"><?= $escaper->escapeHtml(__('Permanently Stop Requested Email')) ?></option>
+                                <option value="marketing_opt_out"><?= $escaper->escapeHtml(__('Permanently Stop Cart Marketing')) ?></option>
+                            </select>
+                        </div>
+                    </fieldset>
+                    <label class="recovery-confirm" for="recovery-block-confirm">
+                        <input type="checkbox" id="recovery-block-confirm" name="confirm" value="1">
+                        <?= $escaper->escapeHtml(__('I confirm the permanent block for the entered address.')) ?>
+                    </label>
+                    <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Apply Suppression Action')) ?></button>
+                </form>
+            </section>
+        <?php endif ?>
+    <?php endif ?>
+</div>

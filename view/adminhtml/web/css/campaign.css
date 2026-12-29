@@ -1,0 +1,32 @@
+.recovery-campaign {max-width: 124rem; line-height: 1.55; color: #30343b;}
+.recovery-campaign h2 {margin: 2.6rem 0 .6rem; font-weight: 600;}
+.recovery-campaign nav ul, .recovery-campaign .campaign-list, .recovery-campaign .campaign-progress {
+    display: flex; gap: 1rem 2rem; flex-wrap: wrap; list-style: none; margin: 0 0 1.8rem; padding: 0;
+}
+.recovery-campaign nav a {display: inline-block; padding: .8rem 0; border-bottom: .3rem solid transparent;}
+.recovery-campaign nav [aria-current] {font-weight: 600; color: #142f49; border-bottom-color: #076a62;}
+.recovery-campaign .campaign-progress {gap: 1px; margin-top: 2rem;}
+.campaign-progress li {flex: 1 1 19rem; background: #edf1f4; padding: 1.2rem 1.6rem; color: #293947;}
+.campaign-progress span {
+    display: inline-block; border-radius: 50%; min-width: 2.4rem; text-align: center;
+    margin-right: .6rem; background: #526475; color: white;
+}
+.campaign-progress .has-record {background: #e4f4f0;}
+.campaign-progress .has-record span {background: #09625b;}
+.recovery-campaign form {margin: 1.5rem 0 2.4rem;}
+.recovery-campaign .campaign-settings fieldset, .recovery-campaign .campaign-step[open] {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+    align-items: end; gap: 1.4rem 2rem; padding: 1.8rem; margin-bottom: 2rem; border: 1px solid #c7d0d6;
+}
+.recovery-campaign .campaign-settings legend {padding: 0 .8rem; font-size: 1.6rem; font-weight: 600;}
+.recovery-campaign .campaign-settings p, .recovery-campaign details, .recovery-campaign summary,
+.recovery-campaign .campaign-settings details fieldset {grid-column: 1 / -1; margin: 0;}
+.recovery-campaign details {background: #f6f8f9; padding: 1.2rem; overflow: auto;}
+.recovery-campaign summary {font-weight: 600; cursor: pointer; color: #184761; padding: .6rem 0;}
+.recovery-campaign .campaign-settings label {display: grid; gap: .5rem; font-weight: 600;}
+.recovery-campaign form input:not([type=hidden]):not([type=checkbox]), .recovery-campaign select {
+    min-width: 0; font-weight: 400; background-color: #fff; padding: .8rem; min-height: 3.8rem; border: 1px solid #82919c;
+}
+.recovery-campaign :focus-visible {outline: .25rem solid #126792; outline-offset: .2rem;}
+.recovery-campaign .data-grid {margin: 1.4rem 0;}
+.recovery-campaign .data-grid caption {text-align: left; padding-bottom: 1rem; font-weight: 600;}

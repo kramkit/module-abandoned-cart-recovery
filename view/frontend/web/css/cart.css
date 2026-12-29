@@ -1,0 +1,6 @@
+.cart-summary .cart-reminder {padding: 14px 0; border-top: 1px solid #cbd5e1; overflow-wrap: anywhere;}
+.cart-reminder summary {cursor: pointer; font-weight: 600; padding: 12px 0;}
+.cart-reminder summary:focus-visible, .cart-reminder button:focus-visible {outline: 3px solid #0e7490; outline-offset: 2px;}
+.cart-reminder input[type=email] {width: 100%; border: 1px solid #64748b; padding: 8px; margin: 6px 0; min-height: 44px;}
+.cart-reminder button.action {white-space: normal; min-height: 44px; padding: 8px 12px; border: 1px solid currentColor; border-radius: 4px;}
+.cart-reminder p {margin: 8px 0;}

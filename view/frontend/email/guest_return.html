@@ -1,0 +1,16 @@
+<!--@subject {{trans "Your one-time cart reminder from %store_name" store_name=$store.frontend_name}} @-->
+<!--@vars {
+"var store.frontend_name":"Store name",
+"var open_url":"Private action link",
+"var code":"Private action code",
+"var stop_url":"Stop and erase link",
+"var stop_code":"Stop and erase code"
+} @-->
+{{template config_path="design/email/header_template"}}
+<p>{{trans "You asked for one reminder about your guest cart at %store_name. You have seven days to review the available items." store_name=$store.frontend_name}}</p>
+<p><a href="{{var open_url|escape}}">{{trans "Review my cart"}}</a></p>
+<p>{{trans "Open the link while signed out. You can keep your current cart, start a new one or add available items. Prices and stock can change."}}</p>
+<p>{{trans "If the code field is empty, paste this code on the page."}}<br><code>{{var code|escape}}</code></p>
+<p><a href="{{var stop_url|escape}}">{{trans "Block guest reminders and erase guest requests"}}</a></p>
+<p>{{trans "Erasure code"}}<br><code>{{var stop_code|escape}}</code></p>
+{{template config_path="design/email/footer_template"}}

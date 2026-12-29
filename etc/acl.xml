@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
+    <acl>
+        <resources>
+            <resource id="Magento_Backend::admin">
+                <resource id="Magento_Backend::marketing">
+                    <resource id="KramKit_AbandonedCartRecovery::operations" title="View Cart Recovery Operations" translate="title"/>
+                    <resource id="KramKit_AbandonedCartRecovery::operations_export" title="Export Cart Recovery Decisions" translate="title"/>
+                    <resource id="KramKit_AbandonedCartRecovery::operations_suppression" title="Manage Cart Recovery Email Suppressions" translate="title"/>
+                    <resource id="KramKit_AbandonedCartRecovery::report" title="View Cart Reminder Decisions" translate="title"/>
+                    <resource id="KramKit_AbandonedCartRecovery::campaigns" title="Manage Cart Campaigns" translate="title"/>
+                    <resource id="KramKit_AbandonedCartRecovery::economics" title="View Recovery Campaign Economics" translate="title"/>
+                    <resource id="KramKit_AbandonedCartRecovery::channels" title="Review Cart Recovery Channel Dispatches" translate="title"/>
+                </resource>
+                <resource id="Magento_Backend::stores">
+                    <resource id="Magento_Backend::stores_settings">
+                        <resource id="Magento_Config::config">
+                            <resource id="KramKit_AbandonedCartRecovery::config" title="Configure Abandoned Cart Recovery" translate="title"/>
+                        </resource>
+                    </resource>
+                </resource>
+            </resource>
+        </resources>
+    </acl>
+</config>

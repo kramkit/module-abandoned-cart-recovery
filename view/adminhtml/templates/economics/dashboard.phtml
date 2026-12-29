@@ -1,0 +1,121 @@
+<?php
+/** @var \Magento\Backend\Block\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \KramKit\AbandonedCartRecovery\ViewModel\Economics\Dashboard $view */
+$view = $block->getViewModel();
+$data = $view->data();
+?>
+<form action="<?= $escaper->escapeUrl($block->getUrl('kramkit_recovery/economics/index')) ?>" method="get">
+    <fieldset class="admin__fieldset">
+        <div class="admin__field">
+            <label class="admin__field-label" for="recovery-economics-store"><?= $escaper->escapeHtml(__('Store View')) ?></label>
+            <div class="admin__field-control">
+                <select class="admin__control-select" id="recovery-economics-store" name="store">
+                    <?php foreach ($data['stores'] as $id => $name): ?>
+                        <option value="<?= (int)$id ?>"<?= $id === $data['storeId'] ? ' selected' : '' ?>><?= $escaper->escapeHtml($name) ?></option>
+                    <?php endforeach ?>
+                </select>
+            </div>
+        </div>
+        <?php if ($data['campaigns']): ?>
+            <div class="admin__field">
+                <label class="admin__field-label" for="recovery-economics-campaign"><?= $escaper->escapeHtml(__('Campaign')) ?></label>
+                <div class="admin__field-control">
+                    <select class="admin__control-select" id="recovery-economics-campaign" name="campaign">
+                        <?php foreach ($data['campaigns'] as $id => $name): ?>
+                            <option value="<?= (int)$id ?>"<?= $id === $data['campaignId'] ? ' selected' : '' ?>><?= $escaper->escapeHtml($name) ?></option>
+                        <?php endforeach ?>
+                    </select>
+                </div>
+            </div>
+        <?php endif ?>
+        <?php if ($data['revisions']): ?>
+            <div class="admin__field">
+                <label class="admin__field-label" for="recovery-economics-revision"><?= $escaper->escapeHtml(__('Revision')) ?></label>
+                <div class="admin__field-control">
+                    <select class="admin__control-select" id="recovery-economics-revision" name="revision">
+                        <?php foreach ($data['revisions'] as $revision): ?>
+                            <option value="<?= (int)$revision ?>"<?= $revision === $data['revision'] ? ' selected' : '' ?>><?= (int)$revision ?></option>
+                        <?php endforeach ?>
+                    </select>
+                </div>
+            </div>
+        <?php endif ?>
+        <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Apply Filters')) ?></button>
+    </fieldset>
+</form>
+
+<?php if ($data['budget']): ?>
+    <h2><?= $escaper->escapeHtml(__('Recovery Coupon Budget')) ?></h2>
+    <p><?= $escaper->escapeHtml(__('Configured limit %1 %2 across campaign revisions.',
+        $view->amount($data['budget']['configured']), $data['budget']['currency'])) ?></p>
+    <?php foreach ($data['budget']['balances'] as $balance): ?>
+        <p><?= $escaper->escapeHtml(__('%1 reserved, %2 claimed (%3).',
+            $view->amount((float)$balance['active_cents'] / 100),
+            $view->amount((float)$balance['claimed_cents'] / 100), $balance['currency'])) ?></p>
+    <?php endforeach ?>
+<?php endif ?>
+
+<?php if (!$data['currencies']): ?>
+    <p><?= $escaper->escapeHtml(__('No eligible recipients are enrolled for the selected campaign.')) ?></p>
+<?php endif ?>
+
+<?php foreach ($data['currencies'] as $currency => $cohort): ?>
+    <h2><?= $escaper->escapeHtml(__('Campaign Results (%1)', $currency)) ?></h2>
+    <p><?= $escaper->escapeHtml(__('Outcome window %1 days, planned holdout %2%, minimum improvement %3 per recipient.',
+        $cohort['window_days'], $cohort['holdout_percent'], $view->amount((float)$cohort['minimum_improvement']))) ?></p>
+    <div class="admin__data-grid-wrap">
+        <table class="data-grid">
+            <thead>
+                <tr>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Assigned Group')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Eligible')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Mature')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Messages Submitted')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Verified Returns')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Orders')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Orders After Contact')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Orders After Verified Return')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Orders Using Recovery Coupon')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Net Merchandise Revenue')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Merchandise Discounts')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Contact Cost')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Cost Coverage')) ?></th>
+                    <th scope="col"><?= $escaper->escapeHtml(__('Net Contribution')) ?></th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($cohort['arms'] as $key => $arm): ?>
+                    <?php if ($key === 'no_offer' && !$arm['assigned'] && !$cohort['arms']['offer']['assigned']
+                        || $key === 'offer' && !$arm['assigned'] && !$cohort['arms']['no_offer']['assigned']): ?>
+                        <?php continue ?>
+                    <?php endif ?>
+                    <tr>
+                        <th scope="row"><?= $escaper->escapeHtml($view->arm($key)) ?></th>
+                        <?php foreach (['assigned', 'mature', 'submitted', 'verified_returns', 'orders',
+                            'orders_after_contact', 'orders_after_return', 'orders_with_coupon'] as $metric): ?>
+                            <td><?= (int)$arm[$metric] ?></td>
+                        <?php endforeach ?>
+                        <td><?= $escaper->escapeHtml($view->amount($arm['revenue'])) ?></td>
+                        <td><?= $escaper->escapeHtml($view->amount($arm['discount'])) ?></td>
+                        <td><?= $escaper->escapeHtml($view->amount($arm['contact_cost'])) ?></td>
+                        <td><?= $escaper->escapeHtml(__('%1 of %2 retained lines', $arm['covered_lines'], $arm['retained_lines'])) ?></td>
+                        <td><?= $escaper->escapeHtml($arm['retained_lines'] === $arm['covered_lines']
+                            ? $view->amount($arm['revenue'] - $arm['cost'] - $arm['contact_cost'])
+                            : __('Missing costs')) ?></td>
+                    </tr>
+                <?php endforeach ?>
+            </tbody>
+        </table>
+    </div>
+    <?php if ($cohort['other_currency_orders']): ?>
+        <p><?= $escaper->escapeHtml(__('%1 orders in other currencies were excluded.', $cohort['other_currency_orders'])) ?></p>
+    <?php endif ?>
+    <h3><?= $escaper->escapeHtml(__('Estimated Marketing Effect')) ?></h3>
+    <p><?= $escaper->escapeHtml($view->comparison($cohort['contact_effect'])) ?></p>
+    <?php if ($cohort['arms']['no_offer']['assigned'] || $cohort['arms']['offer']['assigned']): ?>
+        <h3><?= $escaper->escapeHtml(__('Estimated Delayed Incentive Effect')) ?></h3>
+        <p><?= $escaper->escapeHtml($view->comparison($cohort['incentive_effect'])) ?></p>
+    <?php endif ?>
+    <p><?= $escaper->escapeHtml(__('Effect estimates use contribution from all eligible recipients who completed the outcome window, including those without orders. Order timing and verified returns describe observed activity.')) ?></p>
+<?php endforeach ?>

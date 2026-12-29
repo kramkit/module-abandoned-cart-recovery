@@ -1,0 +1,24 @@
+<?php
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$offer = $block->getViewModel()->offer();
+?>
+<?php if ($offer): ?>
+    <section aria-labelledby="kramkit-campaign-preferences">
+        <h2 id="kramkit-campaign-preferences"><?= $escaper->escapeHtml(__('Cart marketing')) ?></h2>
+        <?php if ($offer['permanent']): ?>
+            <p><?= $escaper->escapeHtml(__('You are permanently unsubscribed from cart marketing.')) ?></p>
+        <?php else: ?>
+            <p><?= $escaper->escapeHtml(__('Choose whether this store may send you follow-ups and offers about saved carts by email and any other contact channel you separately enable. This is optional and separate from a one-time cart reminder.')) ?></p>
+            <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('cartrecovery/campaign/change', ['_secure' => true])) ?>">
+                <?= $block->getBlockHtml('formkey') ?>
+                <input type="hidden" name="signature" value="<?= $escaper->escapeHtmlAttr($offer['signature']) ?>">
+                <input type="hidden" name="operation" value="<?= $escaper->escapeHtmlAttr($offer['operation']) ?>">
+                <button type="submit" class="action secondary">
+                    <?= $escaper->escapeHtml($offer['operation'] === 'allow'
+                        ? __('Opt in to cart marketing') : __('Withdraw cart marketing permission')) ?>
+                </button>
+            </form>
+        <?php endif; ?>
+    </section>
+<?php endif; ?>

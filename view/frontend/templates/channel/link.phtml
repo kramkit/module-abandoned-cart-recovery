@@ -1,0 +1,13 @@
+<?php
+declare(strict_types=1);
+
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Magento\Framework\View\Element\Template $block */
+foreach ($block->getViewModel()->options() as $option):
+    if ($option['available'] || $option['withdrawable']): ?>
+        <p><a href="<?= $escaper->escapeUrl($block->getUrl('cartrecovery/channel/index', ['_secure' => true])) ?>">
+            <?= $escaper->escapeHtml(__('Manage cart notification channels')) ?>
+        </a></p>
+        <?php break;
+    endif;
+endforeach;

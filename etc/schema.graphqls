@@ -1,0 +1,37 @@
+type Mutation {
+    kramkitCartRecovery(input: KramKitRecoveryInput!): KramKitRecoveryResult!
+        @resolver(class: "KramKit\\AbandonedCartRecovery\\Model\\Headless\\Mutation")
+        @doc(description: "Manage a reminder, verify a guest email or explicitly review and restore a guest cart.")
+}
+
+input KramKitRecoveryInput {
+    operation: String!
+    cart_id: String
+    email: String
+    consent: Boolean
+    minutes: Int
+    code: String
+    proof: String
+}
+
+type KramKitRecoveryResult {
+    status: String!
+    proof: String
+    cart_id: String
+    delay: Int
+    version: String
+    permanent: Boolean
+    current_count: Int
+    currency: String
+    same_cart: Boolean
+    choices: [String!]
+    lines: [KramKitRecoveryLine!]
+}
+
+type KramKitRecoveryLine {
+    name: String!
+    qty: Float!
+    price: Float
+    variant: String
+    state: String!
+}

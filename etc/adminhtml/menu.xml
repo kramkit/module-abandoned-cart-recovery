@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="KramKit_AbandonedCartRecovery::report" title="Abandoned Cart Recovery" translate="title"
+             module="KramKit_AbandonedCartRecovery" parent="Magento_Backend::marketing_communications"
+             sortOrder="65" action="kramkit_recovery/report/index" resource="KramKit_AbandonedCartRecovery::report"/>
+        <add id="KramKit_AbandonedCartRecovery::campaigns" title="Cart Campaigns" translate="title"
+             module="KramKit_AbandonedCartRecovery" parent="Magento_Backend::marketing_communications"
+             sortOrder="66" action="kramkit_recovery/campaign/index" resource="KramKit_AbandonedCartRecovery::campaigns"/>
+        <add id="KramKit_AbandonedCartRecovery::economics" title="Recovery Campaign Economics" translate="title"
+             module="KramKit_AbandonedCartRecovery" parent="Magento_Backend::marketing_communications"
+             sortOrder="69" action="kramkit_recovery/economics/index" resource="KramKit_AbandonedCartRecovery::economics"/>
+        <add id="KramKit_AbandonedCartRecovery::channels" title="Cart Recovery Channel Dispatches" translate="title"
+             module="KramKit_AbandonedCartRecovery" parent="Magento_Backend::marketing_communications" sortOrder="67"
+             action="kramkit_recovery/channel/index" resource="KramKit_AbandonedCartRecovery::channels"/>
+        <add id="KramKit_AbandonedCartRecovery::operations" title="Cart Recovery Operations" translate="title"
+             module="KramKit_AbandonedCartRecovery" parent="Magento_Backend::marketing_communications"
+             sortOrder="68" action="kramkit_recovery/operations/index" resource="KramKit_AbandonedCartRecovery::operations"/>
+    </menu>
+</config>

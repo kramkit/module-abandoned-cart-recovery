@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Email:etc/email_templates.xsd">
+    <template id="kramkit_cart_recovery_general_template" label="One-time Cart Reminder" file="reminder.html"
+              type="html" module="KramKit_AbandonedCartRecovery" area="frontend"/>
+    <template id="kramkit_cart_verify" label="Verify Guest Cart Reminder" file="guest_verify.html" type="html" module="KramKit_AbandonedCartRecovery" area="frontend"/>
+    <template id="kramkit_cart_return" label="Guest Cart Reminder" file="guest_return.html" type="html" module="KramKit_AbandonedCartRecovery" area="frontend"/>
+    <template id="kramkit_acr_campaign_email" label="Cart Campaign" file="campaign.html" type="html"
+              module="KramKit_AbandonedCartRecovery" area="frontend"/>
+    <template id="kramkit_acr_campaign_followup" label="Cart Campaign Follow-up" file="campaign-followup.html" type="html"
+              module="KramKit_AbandonedCartRecovery" area="frontend"/>
+    <template id="kramkit_acr_series_verify" label="Verify Guest Cart Marketing" file="series-verify.html"
+              type="html" module="KramKit_AbandonedCartRecovery" area="frontend"/>
+    <template id="kramkit_acr_series_first" label="Guest Cart Marketing" file="series-first.html"
+              type="html" module="KramKit_AbandonedCartRecovery" area="frontend"/>
+    <template id="kramkit_acr_series_followup" label="Guest Cart Marketing Follow-up" file="series-followup.html"
+              type="html" module="KramKit_AbandonedCartRecovery" area="frontend"/>
+</config>

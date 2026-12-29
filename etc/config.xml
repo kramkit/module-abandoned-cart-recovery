@@ -1,0 +1,70 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <kramkit_cart_recovery>
+            <general>
+                <mode>0</mode>
+                <batch_size>100</batch_size>
+                <delay_minutes>60</delay_minutes>
+                <identity>general</identity>
+                <template>kramkit_cart_recovery_general_template</template>
+            </general>
+            <guest><enabled>0</enabled></guest>
+            <economics>
+                <budget>0</budget>
+                <margin>20</margin>
+                <expiry_hours>48</expiry_hours>
+                <minimum_improvement>0</minimum_improvement>
+            </economics>
+            <relay>
+                <external_email>0</external_email>
+                <secret backend_model="Magento\Config\Model\Config\Backend\Encrypted"/>
+                <feedback_secret backend_model="Magento\Config\Model\Config\Backend\Encrypted"/>
+                <per_minute>30</per_minute>
+                <require_cookie_consent>0</require_cookie_consent>
+                <webhook_telemetry>0</webhook_telemetry>
+            </relay>
+            <channel_sms>
+                <auth_token backend_model="Magento\Config\Model\Config\Backend\Encrypted"/>
+                <owner>off</owner>
+                <daily_limit>100</daily_limit>
+                <cost_units>1</cost_units>
+                <daily_budget>100</daily_budget>
+            </channel_sms>
+            <channel_whatsapp>
+                <access_token backend_model="Magento\Config\Model\Config\Backend\Encrypted"/>
+                <owner>off</owner>
+                <daily_limit>100</daily_limit>
+                <cost_units>1</cost_units>
+                <daily_budget>100</daily_budget>
+            </channel_whatsapp>
+            <channel_push>
+                <private_key backend_model="Magento\Config\Model\Config\Backend\Encrypted"/>
+                <vapid_keys backend_model="KramKit\AbandonedCartRecovery\Model\Channel\Direct\VapidKeys"/>
+                <owner>off</owner>
+                <daily_limit>100</daily_limit>
+                <cost_units>1</cost_units>
+                <daily_budget>100</daily_budget>
+            </channel_push>
+            <campaign>
+                <skip_any_unavailable>0</skip_any_unavailable>
+                <one_click>0</one_click>
+                <recommendations>0</recommendations>
+            </campaign>
+            <guest_series>
+                <enabled>0</enabled>
+                <first_delay>120</first_delay>
+                <second_delay>1440</second_delay>
+                <third_delay>0</third_delay>
+                <fourth_delay>0</fourth_delay>
+                <first_template>kramkit_acr_series_first</first_template>
+                <second_template>kramkit_acr_series_followup</second_template>
+                <third_template>kramkit_acr_series_followup</third_template>
+                <fourth_template>kramkit_acr_series_followup</fourth_template>
+                <quiet_start>21:00</quiet_start>
+                <quiet_end>08:00</quiet_end>
+                <recipient_cap>3</recipient_cap>
+            </guest_series>
+        </kramkit_cart_recovery>
+    </default>
+</config>

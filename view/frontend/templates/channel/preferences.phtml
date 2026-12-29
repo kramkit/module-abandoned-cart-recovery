@@ -1,0 +1,108 @@
+<?php
+declare(strict_types=1);
+
+use KramKit\AbandonedCartRecovery\ViewModel\Channel\Preferences;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var Preferences $preferences */
+$preferences = $block->getViewModel();
+$options = $preferences->options();
+$action = $block->getUrl('cartrecovery/channel/change', ['_secure' => true]);
+$shown = false;
+?>
+<?php foreach ($options as $channel => $option): ?>
+    <?php if (!$option['available'] && !$option['withdrawable']) {
+        continue;
+    }
+    $browser = $option['provider'] === 'webpush';
+    $shown = true; ?>
+    <section class="block">
+        <h2><?= $escaper->escapeHtml($preferences->label($channel)) ?></h2>
+        <?php if ($option['withdrawable']): ?>
+            <p><?= $escaper->escapeHtml(match (true) {
+                $option['verified'] => __('Destination verified.'),
+                $option['pending'] => __('Verification pending.'),
+                default => __('This destination is inactive. Verify again to receive messages.')
+            }) ?></p>
+            <form method="post" action="<?= $escaper->escapeUrl($action) ?>">
+                <?= $block->getBlockHtml('formkey') ?>
+                <input type="hidden" name="channel" value="<?= $escaper->escapeHtmlAttr($channel) ?>">
+                <button type="submit" name="operation" value="revoke" class="action secondary">
+                    <span><?= $escaper->escapeHtml(__('Withdraw permission')) ?></span>
+                </button>
+            </form>
+        <?php endif; ?>
+        <?php if ($option['available'] && $option['pending']): ?>
+            <form method="post" action="<?= $escaper->escapeUrl($action) ?>">
+                <?= $block->getBlockHtml('formkey') ?>
+                <input type="hidden" name="channel" value="<?= $escaper->escapeHtmlAttr($channel) ?>">
+                <div class="field required">
+                    <label for="recovery-code-<?= $escaper->escapeHtmlAttr($channel) ?>">
+                        <?= $escaper->escapeHtml(__('Verification code')) ?>
+                    </label>
+                    <input id="recovery-code-<?= $escaper->escapeHtmlAttr($channel) ?>" name="code"
+                           type="text" autocomplete="one-time-code" maxlength="10" required>
+                </div>
+                <button type="submit" name="operation" value="confirm" class="action primary">
+                    <span><?= $escaper->escapeHtml(__('Verify destination')) ?></span>
+                </button>
+            </form>
+        <?php endif; ?>
+        <?php if ($option['available']): ?>
+            <form method="post" action="<?= $escaper->escapeUrl($action) ?>"
+                <?php if ($browser): ?>
+                    data-recovery-push="1"
+                    data-worker="<?= $escaper->escapeUrl($block->getUrl('cartrecovery/channel/notifications', [
+                        '_secure' => true, '_nosid' => true, 'site' => $preferences->storeId()
+                    ])) ?>"
+                    data-public-key="<?= $escaper->escapeHtmlAttr($option['public_key']) ?>"
+                    data-unsupported="<?= $escaper->escapeHtmlAttr(__('This browser cannot receive notifications here.')) ?>"
+                    data-waiting="<?= $escaper->escapeHtmlAttr(__('Setting up notifications…')) ?>"
+                    data-denied="<?= $escaper->escapeHtmlAttr(__('Notifications are blocked. Allow them for this store in your browser settings and try again.')) ?>"
+                    data-dismissed="<?= $escaper->escapeHtmlAttr(__('Permission was not granted. Try again and choose Allow in the browser prompt.')) ?>"
+                    data-cancelled="<?= $escaper->escapeHtmlAttr(__('Registration cancelled. No verification code was requested.')) ?>"
+                    data-failed="<?= $escaper->escapeHtmlAttr(__('Could not register this browser. Check its notification settings and try again.')) ?>"
+                <?php endif; ?>>
+                <?= $block->getBlockHtml('formkey') ?>
+                <input type="hidden" name="channel" value="<?= $escaper->escapeHtmlAttr($channel) ?>">
+                <input type="hidden" name="operation" value="request">
+                <?php if ($browser): ?>
+                    <input type="hidden" name="destination" value="">
+                    <p><?= $escaper->escapeHtml(__('Allow notifications on this device to receive a verification code.')) ?></p>
+                    <p role="status" aria-live="polite"></p>
+                    <noscript><?= $escaper->escapeHtml(__('Enable JavaScript to subscribe in this browser.')) ?></noscript>
+                <?php else: ?>
+                    <div class="field required">
+                        <label for="recovery-endpoint-<?= $escaper->escapeHtmlAttr($channel) ?>">
+                            <?= $escaper->escapeHtml(match (true) {
+                                $option['provider'] === 'firebase' => __('Firebase registration token from the store app'),
+                                $channel === 'push' => __('Device registration code from your notification app'),
+                                default => __('International phone number with country code')
+                            }) ?>
+                        </label>
+                        <input id="recovery-endpoint-<?= $escaper->escapeHtmlAttr($channel) ?>" name="destination"
+                               type="<?= $channel === 'push' ? 'text' : 'tel' ?>" autocomplete="off"
+                               maxlength="<?= $option['provider'] === 'firebase' ? '4096' : ($channel === 'push' ? '512' : '16') ?>" required>
+                    </div>
+                <?php endif; ?>
+                <div class="field choice">
+                    <input type="checkbox" id="recovery-permission-<?= $escaper->escapeHtmlAttr($channel) ?>"
+                           name="permission" value="1" required>
+                    <label for="recovery-permission-<?= $escaper->escapeHtmlAttr($channel) ?>">
+                        <?= $escaper->escapeHtml(__('I agree to receive abandoned cart marketing through %1 at this destination.',
+                            $preferences->label($channel))) ?>
+                    </label>
+                </div>
+                <button type="submit" class="action secondary" <?= $browser ? 'disabled' : '' ?>>
+                    <span><?= $escaper->escapeHtml($browser ? __('Enable browser notifications') : __('Request verification code')) ?></span>
+                </button>
+            </form>
+        <?php endif; ?>
+    </section>
+<?php endforeach; ?>
+<?php if (!$shown): ?>
+    <p><?= $escaper->escapeHtml(__('No optional cart recovery channels are available in this store view.')) ?></p>
+<?php endif; ?>
