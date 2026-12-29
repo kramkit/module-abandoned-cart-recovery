@@ -1,0 +1,17 @@
+<!--@subject {{trans "Your cart reminder from %store_name" store_name=$store.frontend_name}} @-->
+<!--@vars {
+"var store.frontend_name":"Store name",
+"var cart_url":"Return to cart URL"
+} @-->
+{{template config_path="design/email/header_template"}}
+
+<p>{{trans "You asked us to remind you about your cart at %store_name." store_name=$store.frontend_name}}</p>
+<p>{{trans "Sign in with the account you used to shop. Review current prices and availability before checking out."}}</p>
+<table class="button" width="100%" cellspacing="0" cellpadding="0" role="presentation">
+    <tr><td><table class="inner-wrapper" cellspacing="0" cellpadding="0" role="presentation">
+        <tr><td><a href="{{var cart_url|escape}}">{{trans "Review my cart"}}</a></td></tr>
+    </table></td></tr>
+</table>
+<p>{{trans "This was a one-time reminder. It did not subscribe you to any other emails."}}</p>
+
+{{template config_path="design/email/footer_template"}}

@@ -1,0 +1,289 @@
+<?php
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \KramKit\AbandonedCartRecovery\ViewModel\Campaign\Admin $view */
+$view = $block->getViewModel();
+$store = $view->storeId();
+$campaign = $view->campaign();
+$states = ['draft' => __('Draft'), 'published' => __('Published'), 'paused' => __('Paused')];
+$reasons = [
+    'inactive' => __('Inactive or unavailable cart'),
+    'guest' => __('Guest cart'),
+    'empty' => __('Empty cart'),
+    'checkout' => __('Checkout in progress'),
+    'expired' => __('Cart too old'),
+    'account' => __('Account unavailable or email changed'),
+    'permission' => __('Current permission missing or permanently unsubscribed'),
+    'purchased' => __('Order already placed'),
+    'newer_cart' => __('More recent cart exists'),
+    'requested_reminder' => __('One-time reminder requested or handed off'),
+    'conditions' => __('Campaign conditions did not match'),
+    'step_conditions' => __('No matching step'),
+    'guest_series' => __('A guest marketing series already owns this cart'),
+    'stock' => __('The cart does not meet the store availability policy'),
+    'channel' => __('Channel permission, suppression, or another workflow owner'),
+    'quiet' => __('Waiting for the next contact window'),
+    'frequency' => __('Waiting for the frequency limit'),
+    'waiting' => __('Waiting for inactivity'),
+    'eligible' => __('Eligible now'),
+    'no_publication' => __('No previous publication'),
+];
+?>
+<div class="recovery-campaign">
+<nav aria-label="<?= $escaper->escapeHtmlAttr(__('Store views')) ?>">
+    <ul>
+        <?php foreach ($view->stores() as $available): ?>
+            <li><a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['store' => $available->getId()])) ?>"
+                <?= $available->getId() == $store ? 'aria-current="page"' : '' ?>>
+                <?= $escaper->escapeHtml($available->getName()) ?></a>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</nav>
+<?php if (!$store || !$campaign): ?>
+    <p><?= $escaper->escapeHtml(__('Select the store view that owns this campaign.')) ?></p>
+    </div>
+    <?php return; ?>
+<?php endif; ?>
+
+<p>
+    <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['store' => $store])) ?>">
+        <?= $escaper->escapeHtml(__('New single-email campaign')) ?></a>
+    |
+    <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['store' => $store, 'preset' => 'series'])) ?>">
+        <?= $escaper->escapeHtml(__('New two-email campaign')) ?></a>
+</p>
+<ul class="campaign-list">
+    <?php foreach ($view->campaigns() as $record): ?>
+        <li><a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', [
+            'store' => $store, 'campaign_id' => $record['campaign_id'],
+        ])) ?>"><?= $escaper->escapeHtml($record['name']) ?></a>
+            (<?= $escaper->escapeHtml($states[$record['state']]) ?>)
+        </li>
+    <?php endforeach; ?>
+</ul>
+
+<?php
+$id = (int)$campaign['campaign_id'];
+$draft = $campaign['draft'];
+$action = $block->getUrl('*/*/manage');
+$hidden = static function () use ($block, $store, $campaign, $id): void {
+    ?>
+    <?= $block->getBlockHtml('formkey') ?>
+    <input type="hidden" name="store" value="<?= (int)$store ?>">
+    <input type="hidden" name="campaign_id" value="<?= $id ?>">
+    <input type="hidden" name="revision" value="<?= (int)$campaign['revision'] ?>">
+    <?php
+};
+$field = static function (string $name, $label, string|int $value, string $type = 'text') use ($escaper): void {
+    ?>
+    <label><?= $escaper->escapeHtml($label) ?>
+        <input type="<?= $escaper->escapeHtmlAttr($type) ?>" name="<?= $escaper->escapeHtmlAttr($name) ?>"
+               value="<?= $escaper->escapeHtmlAttr((string)$value) ?>">
+    </label>
+    <?php
+};
+$select = static function (string $name, $label, string|int $value, array $choices) use ($escaper): void {
+    ?>
+    <label><?= $escaper->escapeHtml($label) ?>
+        <select name="<?= $escaper->escapeHtmlAttr($name) ?>">
+            <?php foreach ($choices as $key => $caption): ?>
+                <option value="<?= $escaper->escapeHtmlAttr((string)$key) ?>" <?= (string)$key === (string)$value ? 'selected' : '' ?>>
+                    <?= $escaper->escapeHtml($caption) ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+    </label>
+    <?php
+};
+$conditions = static function (string $name, array $settings) use ($field): void {
+    $field($name . '[website]', __('Website IDs'), implode(',', $settings['website']));
+    $field($name . '[group]', __('Customer group IDs'), implode(',', $settings['group']));
+    $field($name . '[product]', __('Product IDs'), implode(',', $settings['product']));
+    $field($name . '[category]', __('Category IDs'), implode(',', $settings['category']));
+    $field($name . '[min_items]', __('Minimum item quantity'), $settings['min_items'], 'number');
+    $field($name . '[currency]', __('Cart currency'), $settings['currency']);
+    $field($name . '[min_value]', __('Minimum subtotal'), $settings['min_value']);
+    $field($name . '[max_value]', __('Maximum subtotal'), $settings['max_value']);
+};
+$channels = ['email' => __('Email'), 'sms' => __('SMS'), 'whatsapp' => __('WhatsApp'), 'push' => __('Push')];
+$templateOptions = $view->templateChoices();
+$ruleOptions = $view->ruleChoices();
+?>
+<h2><?= $escaper->escapeHtml($id ? $campaign['name'] : __('Create campaign')) ?></h2>
+<?php if ($id): ?>
+    <p><?= $escaper->escapeHtml(__('%1, revision %2', $states[$campaign['state']], $campaign['revision'])) ?></p>
+<?php endif; ?>
+<?php if ($activity = $view->activity($id)): ?>
+    <details class="campaign-activity" open>
+        <summary><?= $escaper->escapeHtml(__('Contact history by step')) ?></summary>
+        <p><?= $escaper->escapeHtml(__('Includes retained handoffs from earlier revisions. Check uncertain outcomes with the provider before any further contact.')) ?></p>
+        <table class="data-grid">
+            <thead><tr>
+                <?php foreach ([__('Revision'), __('Step'), __('Channel'), __('Template arm'), __('Status'), __('Count'), __('Verified returns')] as $column): ?>
+                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($column) ?></th>
+                <?php endforeach; ?>
+            </tr></thead>
+            <tbody>
+                <?php foreach ($activity as $row): ?>
+                    <tr>
+                        <td><?= (int)$row['revision'] ?></td>
+                        <td><?= (int)$row['step'] + 1 ?></td>
+                        <td><?= $escaper->escapeHtml($channels[$row['channel']] ?? __('Other')) ?></td>
+                        <td><?= $escaper->escapeHtml($row['variant'] ?? '—') ?></td>
+                        <td><?= $escaper->escapeHtml(match ($row['status']) {
+                            'submitted' => __('Submitted'),
+                            'sending' => __('Sending'),
+                            'relayed' => __('Queued for channel delivery'),
+                            'suppressed' => __('Suppressed'),
+                            'failed' => __('Failed'),
+                            'unknown' => __('Uncertain'),
+                            default => __('Other')
+                        }) ?></td>
+                        <td><?= (int)$row['total'] ?></td>
+                        <td><?= $row['status'] === 'submitted'
+                            ? $escaper->escapeHtml(__('%1 of %2 (%3%)', (int)$row['returns'], (int)$row['total'],
+                                number_format(100 * (int)$row['returns'] / (int)$row['total'], 1))) : '—' ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </details>
+<?php endif; ?>
+<?php if ($campaign['state'] === 'published'): ?>
+    <form method="post" action="<?= $escaper->escapeUrl($action) ?>">
+        <?php $hidden(); ?>
+        <button class="action-secondary" name="operation" value="pause"><?= $escaper->escapeHtml(__('Pause campaign')) ?></button>
+    </form>
+    <p><?= $escaper->escapeHtml(__('Saving changed settings closes the current revision. Review and publish the new draft to enroll new carts.')) ?></p>
+<?php endif; ?>
+
+<ol class="campaign-progress" aria-label="<?= $escaper->escapeHtmlAttr(__('Publication checklist')) ?>">
+    <?php foreach ([
+        [__('Save settings'), $id > 0],
+        [__('Compare audience'), (bool)$campaign['audience_summary']],
+        [__('Check seed inbox'), (bool)$campaign['seed_at']],
+        [__('Publish'), $campaign['state'] === 'published']
+    ] as $number => [$label, $complete]): ?>
+        <li class="<?= $complete ? 'has-record' : '' ?>">
+            <span><?= $number + 1 ?></span>
+            <?= $escaper->escapeHtml($label) ?>
+        </li>
+    <?php endforeach; ?>
+</ol>
+<form method="post" class="campaign-settings" action="<?= $escaper->escapeUrl($action) ?>">
+    <?php $hidden(); ?>
+    <fieldset class="admin__fieldset">
+        <legend><?= $escaper->escapeHtml(__('Campaign settings')) ?></legend>
+        <?php $field('name', __('Name'), $campaign['name']); ?>
+        <?php $field('draft[identity]', __('Magento sender identity'), $draft['identity']); ?>
+        <?php $field('draft[quiet_start]', __('Quiet hours start'), $draft['quiet_start'], 'time'); ?>
+        <?php $field('draft[quiet_end]', __('Quiet hours end'), $draft['quiet_end'], 'time'); ?>
+        <?php $field('draft[frequency_limit]', __('Maximum contacts in seven days'), $draft['frequency_limit'], 'number'); ?>
+        <?php $field('draft[holdout_percent]', __('Holdout percentage'), $draft['holdout_percent'], 'number'); ?>
+        <?php $field('draft[window_days]', __('Attribution window in days'), $draft['window_days'], 'number'); ?>
+        <p><?= $escaper->escapeHtml(__('A zero holdout sends no shoppers to the control group. Choose a positive percentage to measure incremental contribution.')) ?></p>
+        <p><?= $escaper->escapeHtml(__('Quiet hours follow the store timezone. Equal start and end times allow contact at any hour.')) ?></p>
+    </fieldset>
+    <fieldset class="admin__fieldset">
+        <legend><?= $escaper->escapeHtml(__('Cart conditions')) ?></legend>
+        <p><?= $escaper->escapeHtml(__('Separate IDs with commas. Leave a condition blank to match any value. Amounts use the cart subtotal and require a currency code.')) ?></p>
+        <?php $conditions('draft[conditions]', $draft['conditions']); ?>
+    </fieldset>
+    <fieldset class="admin__fieldset">
+        <legend><?= $escaper->escapeHtml(__('Delivery steps')) ?></legend>
+        <?php $select('step_count', __('Active steps'), count($draft['steps']), [1 => 1, 2 => 2, 3 => 3, 4 => 4, 5 => 5]); ?>
+        <p><?= $escaper->escapeHtml(__('Start at step 1. For each outcome, end or select a later active step.')) ?></p>
+        <p><?= $escaper->escapeHtml(__('For an email A/B test, choose a second template. Each eligible recipient sees one version. Both versions go to the seed inbox. Compare authenticated returns in contact history.')) ?></p>
+        <?php for ($index = 0; $index < 5; ++$index): ?>
+            <?php
+            $name = 'draft[steps][' . $index . ']';
+            $step = $draft['steps'][$index] ?? array_replace($draft['steps'][0], [
+                'delay_minutes' => 1440, 'template_b' => '', 'next' => -1, 'otherwise' => -1, 'rule_id' => 0,
+            ]);
+            $targets = [-1 => __('End campaign')];
+            for ($target = $index + 1; $target < 5; ++$target) {
+                $targets[$target] = __('Step %1', $target + 1);
+            }
+            ?>
+            <details class="campaign-step" <?= $index < count($draft['steps']) ? 'open' : '' ?>>
+                <summary><?= $escaper->escapeHtml($index < count($draft['steps'])
+                    ? __('Step %1 · %2 · %3 minutes', $index + 1, $channels[$step['channel']], $step['delay_minutes'])
+                    : __('Step %1 · Inactive', $index + 1)) ?></summary>
+                <?php $field($name . '[delay_minutes]', __('Minimum delay in minutes'), $step['delay_minutes'], 'number'); ?>
+                <?php $select($name . '[channel]', __('Channel'), $step['channel'], $channels); ?>
+                <?php $select($name . '[template]', __('Email template'), $step['template'],
+                    $templateOptions + [$step['template'] => $step['template']]); ?>
+                <?php $select($name . '[template_b]', __('Template B (optional 50/50 test)'), $step['template_b'] ?? '',
+                    ['' => __('No template test')] + $templateOptions
+                    + [($step['template_b'] ?? '') => $step['template_b'] ?? '']); ?>
+                <?php $select($name . '[next]', __('After a successful contact'), $step['next'], $targets); ?>
+                <?php $select($name . '[otherwise]', __('When step conditions do not match'), $step['otherwise'], $targets); ?>
+                <?php $field($name . '[cost]', __('Cost in cart currency'), $step['cost']); ?>
+                <?php $select($name . '[rule_id]', __('Targeted coupon'), $step['rule_id'],
+                    $index === 0 ? [0 => __('No coupon')] : $ruleOptions + [$step['rule_id'] => $step['rule_id']]); ?>
+                <fieldset>
+                    <legend><?= $escaper->escapeHtml(__('Step conditions')) ?></legend>
+                    <?php $conditions($name . '[conditions]', $step['conditions']); ?>
+                </fieldset>
+            </details>
+        <?php endfor; ?>
+    </fieldset>
+    <button class="action-primary" name="operation" value="save"><?= $escaper->escapeHtml(__('Save campaign')) ?></button>
+</form>
+
+<?php if ($id && $campaign['state'] !== 'published'): ?>
+    <h2><?= $escaper->escapeHtml(__('Review this saved revision')) ?></h2>
+    <p><?= $escaper->escapeHtml(__('Save any edits above before comparing, testing or publishing.')) ?></p>
+    <form method="post" action="<?= $escaper->escapeUrl($action) ?>">
+        <?php $hidden(); ?>
+        <button class="action-secondary" name="operation" value="compare"><?= $escaper->escapeHtml(__('Compare audience')) ?></button>
+    </form>
+    <?php if ($campaign['audience_summary']): ?>
+        <?php $summary = $campaign['audience_summary']; ?>
+        <p><?= $escaper->escapeHtml(__('%1 carts reviewed. %2 added, %3 removed, %4 retained.',
+            $summary['sampled'], $summary['added'], $summary['removed'], $summary['retained'])) ?></p>
+        <?php if ($summary['truncated']): ?>
+            <p><?= $escaper->escapeHtml(__('The comparison shows the 500 most recent carts.')) ?></p>
+        <?php endif; ?>
+        <p><?= $escaper->escapeHtml(__('The comparison counts current qualification. Enrollment requires cart activity or fresh permission after publication.')) ?></p>
+        <table class="data-grid">
+            <caption><?= $escaper->escapeHtml(__('Audience decisions')) ?></caption>
+            <thead><tr>
+                <th scope="col"><?= $escaper->escapeHtml(__('Decision')) ?></th>
+                <th scope="col"><?= $escaper->escapeHtml(__('Draft')) ?></th>
+                <th scope="col"><?= $escaper->escapeHtml(__('Previous publication')) ?></th>
+            </tr></thead>
+            <tbody>
+                <?php foreach ($reasons as $reason => $caption): ?>
+                    <?php if (isset($summary['draft'][$reason]) || isset($summary['previous'][$reason])): ?>
+                        <tr>
+                            <th scope="row"><?= $escaper->escapeHtml($caption) ?></th>
+                            <td><?= (int)($summary['draft'][$reason] ?? 0) ?></td>
+                            <td><?= (int)($summary['previous'][$reason] ?? 0) ?></td>
+                        </tr>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+    <form method="post" action="<?= $escaper->escapeUrl($action) ?>">
+        <?php $hidden(); ?>
+        <?php $field('seed_email', __('Seed inbox address'), '', 'email'); ?>
+        <button class="action-secondary" name="operation" value="seed"><?= $escaper->escapeHtml(__('Send seed email')) ?></button>
+    </form>
+    <?php if ($campaign['seed_at']): ?>
+        <p><?= $escaper->escapeHtml(__('Last seed submission, UTC %1', $campaign['seed_at'])) ?></p>
+    <?php endif; ?>
+    <?php if ($campaign['seed_at'] && $campaign['audience_summary']): ?>
+        <form method="post" action="<?= $escaper->escapeUrl($action) ?>">
+            <?php $hidden(); ?>
+            <input type="hidden" name="audience_key" value="<?= $escaper->escapeHtmlAttr($campaign['audience_summary']['key']) ?>">
+            <label><input type="checkbox" name="seed_confirmed" value="1" required>
+                <?= $escaper->escapeHtml(__('I checked the seed inbox and reviewed the audience comparison.')) ?>
+            </label>
+            <button class="action-primary" name="operation" value="publish"><?= $escaper->escapeHtml(__('Publish campaign')) ?></button>
+        </form>
+    <?php endif; ?>
+<?php endif; ?>
+</div>

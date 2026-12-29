@@ -1,0 +1,19 @@
+<!--@subject {{trans "Your cart at %store_name" store_name=$store.frontend_name}} @-->
+<!--@vars {
+"var store.frontend_name":"Store name",
+"var cart_summary|raw":"Escaped available cart items",
+"var cart_url":"Cart return URL",
+"var unsubscribe_url":"Permanent campaign unsubscribe URL",
+"var coupon":"Eligible cart coupon",
+"var is_seed":"Seed test message"
+} @-->
+{{template config_path="design/email/header_template"}}
+
+{{depend is_seed}}<p>{{trans "Campaign seed test. These links do not represent a shopper account."}}</p>{{/depend}}
+<p>{{trans "You opted in to cart marketing from %store_name. Your saved cart is available to review." store_name=$store.frontend_name}}</p>
+{{var cart_summary|raw}}
+<p><a href="{{var cart_url|escape}}">{{trans "Sign in to review your cart"}}</a></p>
+{{depend coupon}}<p>{{trans "Your eligible cart offer code is %coupon." coupon=$coupon}}</p>{{/depend}}
+<p><a href="{{var unsubscribe_url|escape}}">{{trans "Permanently unsubscribe from cart marketing"}}</a></p>
+
+{{template config_path="design/email/footer_template"}}

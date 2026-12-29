@@ -1,0 +1,39 @@
+.kramkit-recovery-operations section {
+    margin: 2.8rem 0;
+}
+
+.kramkit-recovery-operations .recovery-fields {
+    align-items: flex-end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.2rem 1.6rem;
+    padding: 0 0 1.4rem;
+}
+
+.kramkit-recovery-operations .recovery-field {
+    display: grid;
+    gap: .4rem;
+}
+
+.kramkit-recovery-operations .recovery-table {
+    max-width: 100%;
+    overflow: auto;
+}
+
+.kramkit-recovery-operations .data-grid th,
+.kramkit-recovery-operations .data-grid td {
+    min-width: 8rem;
+}
+
+.kramkit-recovery-operations .recovery-links {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.4rem;
+    margin: 1rem 0;
+}
+
+.kramkit-recovery-operations .recovery-confirm {
+    display: block;
+    margin: 0 0 1.4rem;
+}

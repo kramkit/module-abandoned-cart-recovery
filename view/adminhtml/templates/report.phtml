@@ -1,0 +1,97 @@
+<?php
+declare(strict_types=1);
+
+use KramKit\AbandonedCartRecovery\ViewModel\Dashboard;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var Dashboard $dashboard */
+$dashboard = $block->getViewModel();
+$options = $dashboard->options();
+$data = $dashboard->data($options);
+?>
+<div class="page-main-actions">
+    <strong><?= $escaper->escapeHtml(__('Store view')) ?></strong>
+    <?php foreach ($options as $id => $name): ?>
+        <?php if ($id === ($data['store_id'] ?? null)): ?>
+            <span class="action-primary"><?= $escaper->escapeHtml($name) ?></span>
+        <?php else: ?>
+            <a class="action-secondary" href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['store' => $id])) ?>">
+                <?= $escaper->escapeHtml($name) ?>
+            </a>
+        <?php endif; ?>
+    <?php endforeach; ?>
+</div>
+<?php if (!$data): ?>
+    <p><?= $escaper->escapeHtml(__('Select an active store view.')) ?></p>
+    <?php return; ?>
+<?php endif; ?>
+<p><?= $escaper->escapeHtml(__('Mode — %1. Inactivity delay — %2 minutes.',
+    $dashboard->label($data['mode']), $data['delay_minutes'])) ?></p>
+<?php if (!$data['delay_minutes']): ?>
+    <div class="message message-error"><?= $escaper->escapeHtml(__('Set a valid delay to enable reminders.')) ?></div>
+<?php endif; ?>
+<?php if (!empty($data['requests']['unknown']) || !empty($data['requests']['failed'])
+    || !empty($data['guest_requests']['unknown']) || !empty($data['guest_requests']['failed'])): ?>
+    <div class="message message-warning">
+        <?= $escaper->escapeHtml(__('Review the mail transport and cron logs. Failed and uncertain requests are never retried automatically.')) ?>
+    </div>
+<?php endif; ?>
+<section class="admin__page-section">
+    <div class="admin__page-section-title">
+        <h2 class="title"><?= $escaper->escapeHtml(__('Compare inactivity delays')) ?></h2>
+    </div>
+    <p><?= $escaper->escapeHtml(__(
+        'These overlapping counts use the last cart update. Only signed-in carts that pass the cart and account checks are included. A pending request can still be waiting or in preview.'
+    )) ?></p>
+    <table class="data-grid">
+        <thead><tr>
+            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Inactive for at least')) ?></th>
+            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Carts in sample')) ?></th>
+            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('With a valid pending request')) ?></th>
+        </tr></thead>
+        <tbody>
+        <?php foreach ($data['idle_by_minutes'] as $minutes => $counts): ?>
+            <tr>
+                <td><?= $escaper->escapeHtml($minutes === $data['delay_minutes']
+                    ? __('%1 minutes (configured)', $minutes) : __('%1 minutes', $minutes)) ?></td>
+                <td><?= (int)$counts['carts'] ?></td>
+                <td><?= (int)$counts['pending'] ?></td>
+            </tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+</section>
+<?php foreach (['decisions', 'requests', 'guest_requests'] as $group): ?>
+    <section class="admin__page-section">
+        <div class="admin__page-section-title">
+            <h2 class="title"><?= $escaper->escapeHtml($group === 'decisions'
+                ? __('Which carts qualify?') : ($group === 'requests' ? __('Reminder requests') : __('Guest reminders and returns'))) ?></h2>
+        </div>
+        <p><?= $escaper->escapeHtml($group === 'decisions'
+            ? __('One decision per active cart. Checked %1 carts, up to the %2 most recently updated. This report never sends email.',
+                $data['active_carts_sampled'], $data['sample_limit'])
+            : __('Current status of all retained requests in this store view. A submission does not confirm delivery.')) ?></p>
+        <?php if (!$data[$group]): ?>
+            <p><?= $escaper->escapeHtml($group === 'decisions' ? __('No active carts.') : __('No requests yet.')) ?></p>
+        <?php else: ?>
+            <table class="data-grid">
+                <thead><tr>
+                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($group === 'decisions'
+                        ? __('Decision') : __('Status')) ?></th>
+                    <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Count')) ?></th>
+                </tr></thead>
+                <tbody>
+                <?php foreach ($data[$group] as $code => $count): ?>
+                    <tr>
+                        <td><?= $escaper->escapeHtml($dashboard->label($code)) ?></td>
+                        <td><?= (int)$count ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        <?php endif; ?>
+    </section>
+<?php endforeach; ?>

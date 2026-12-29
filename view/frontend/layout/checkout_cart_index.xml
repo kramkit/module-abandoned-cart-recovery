@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="KramKit_AbandonedCartRecovery::css/cart.css"/>
+    </head>
+    <body>
+        <referenceContainer name="cart.summary">
+            <block name="kramkit.cart.reminder" template="KramKit_AbandonedCartRecovery::reminder.phtml"
+                   after="checkout.cart.methods.bottom" ifconfig="kramkit_cart_recovery/general/mode" cacheable="false">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">KramKit\AbandonedCartRecovery\ViewModel\Reminder</argument>
+                </arguments>
+            </block>
+            <block name="kramkit.cart.guest" template="KramKit_AbandonedCartRecovery::guest/request.phtml"
+                   after="checkout.cart.methods.bottom" ifconfig="kramkit_cart_recovery/guest/enabled" cacheable="false">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">KramKit\AbandonedCartRecovery\ViewModel\Guest</argument>
+                </arguments>
+            </block>
+            <block name="kramkit.cart.campaign.consent" template="KramKit_AbandonedCartRecovery::campaign/consent.phtml"
+                   after="kramkit.cart.reminder" cacheable="false">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">KramKit\AbandonedCartRecovery\ViewModel\Campaign\Consent</argument>
+                </arguments>
+            </block>
+            <block name="kramkit.cart.guest.series" template="KramKit_AbandonedCartRecovery::series/request.phtml"
+                   after="kramkit.cart.guest" cacheable="false">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">KramKit\AbandonedCartRecovery\ViewModel\GuestSeries\Offer</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

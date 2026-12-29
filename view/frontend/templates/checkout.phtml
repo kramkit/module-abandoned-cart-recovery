@@ -1,0 +1,7 @@
+<?php if ($block->getViewModel()->showLink()): ?>
+    <p class="cart-reminder">
+        <a href="<?= $escaper->escapeUrl($block->getUrl('checkout/cart')) ?>">
+            <?= $escaper->escapeHtml(__('Need more time? Manage reminders in your cart.')) ?>
+        </a>
+    </p>
+<?php endif; ?>

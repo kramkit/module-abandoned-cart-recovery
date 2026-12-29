@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="KramKit\AbandonedCartRecovery\Api\RecoveryInterface" type="KramKit\AbandonedCartRecovery\Model\Headless\Service"/>
+    <virtualType name="KramKitRecoveryStorefrontUrlFactory" type="Magento\Framework\UrlFactory">
+        <arguments>
+            <argument name="instanceName" xsi:type="string">Magento\Framework\Url</argument>
+        </arguments>
+    </virtualType>
+    <type name="KramKit\AbandonedCartRecovery\Model\Campaign\Mailer">
+        <arguments>
+            <argument name="storefrontUrls" xsi:type="object">KramKitRecoveryStorefrontUrlFactory</argument>
+        </arguments>
+    </type>
+    <type name="Magento\Framework\Console\CommandList">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="kramkit_cart_recovery_inspect" xsi:type="object">KramKit\AbandonedCartRecovery\Console\Inspect</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\SalesRule\Model\Utility">
+        <plugin name="kramkit_acr_customer_coupon" type="KramKit\AbandonedCartRecovery\Plugin\Economics\SalesRuleGuard"/>
+    </type>
+    <type name="Magento\Sales\Model\Service\OrderService">
+        <plugin name="kramkit_acr_coupon_claim" type="KramKit\AbandonedCartRecovery\Plugin\Economics\OrderGuard"/>
+    </type>
+    <type name="Magento\Config\Model\Config\TypePool">
+        <arguments>
+            <argument name="sensitive" xsi:type="array">
+                <item name="kramkit_cart_recovery/relay/secret" xsi:type="string">1</item>
+                <item name="kramkit_cart_recovery/relay/feedback_secret" xsi:type="string">1</item>
+                <item name="kramkit_cart_recovery/channel_sms/auth_token" xsi:type="string">1</item>
+                <item name="kramkit_cart_recovery/channel_whatsapp/access_token" xsi:type="string">1</item>
+                <item name="kramkit_cart_recovery/channel_push/private_key" xsi:type="string">1</item>
+                <item name="kramkit_cart_recovery/channel_push/vapid_keys" xsi:type="string">1</item>
+            </argument>
+        </arguments>
+    </type>
+</config>

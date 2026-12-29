@@ -1,0 +1,434 @@
+{
+    "kramkit_cart_reminder": {
+        "column": {
+            "quote_id": true,
+            "customer_id": true,
+            "store_id": true,
+            "recipient_key": true,
+            "mode": true,
+            "delay_minutes": true,
+            "requested_at": true,
+            "due_at": true,
+            "updated_at": true,
+            "status": true
+        },
+        "index": {
+            "KRAMKIT_CART_REMINDER_STATUS_DUE_AT": true,
+            "KRAMKIT_CART_REMINDER_STORE_ID_STATUS": true,
+            "KRAMKIT_CART_REMINDER_REQUESTED_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_CART_REMINDER_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID": true
+        }
+    },
+    "kramkit_cart_handoff": {
+        "column": {
+            "quote_id": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_CART_HANDOFF_QUOTE_ID_QUOTE_ENTITY_ID": true
+        }
+    },
+    "kramkit_cart_guest": {
+        "column": {
+            "quote_id": true,
+            "store_id": true,
+            "email_key": true,
+            "address_cipher": true,
+            "cart_key": true,
+            "grant_key": true,
+            "stop_key": true,
+            "status": true,
+            "delay_minutes": true,
+            "requested_at": true,
+            "verified_at": true,
+            "due_at": true,
+            "expires_at": true
+        },
+        "index": {
+            "KRAMKIT_CART_GUEST_EMAIL_KEY": true,
+            "KRAMKIT_CART_GUEST_STATUS_DUE_AT": true,
+            "KRAMKIT_CART_GUEST_EXPIRES_AT": true,
+            "KRAMKIT_CART_GUEST_STORE_ID_STATUS": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_CART_GUEST_QUOTE_ID_QUOTE_ENTITY_ID": true,
+            "KRAMKIT_CART_GUEST_GRANT_KEY": true,
+            "KRAMKIT_CART_GUEST_STOP_KEY": true
+        }
+    },
+    "kramkit_cart_guest_block": {
+        "column": {
+            "email_key": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_cart_limit": {
+        "column": {
+            "bucket": true,
+            "used": true,
+            "expires_at": true
+        },
+        "index": {
+            "KRAMKIT_CART_LIMIT_EXPIRES_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_acr_campaign": {
+        "column": {
+            "campaign_id": true,
+            "store_id": true,
+            "revision": true,
+            "name": true,
+            "state": true,
+            "draft": true,
+            "published": true,
+            "started_at": true,
+            "seed_at": true,
+            "audience_summary": true,
+            "recipient_cap": true,
+            "scan_after": true,
+            "scanned_at": true
+        },
+        "index": {
+            "KRAMKIT_ACR_CAMPAIGN_STATE_SCANNED_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_ACR_CAMPAIGN_STORE_ID_STORE_STORE_ID": true
+        }
+    },
+    "kramkit_acr_consent": {
+        "column": {
+            "store_id": true,
+            "customer_id": true,
+            "recipient_key": true,
+            "revision": true,
+            "consent_version": true,
+            "decision": true,
+            "source": true,
+            "changed_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_ACR_CONSENT_STORE_ID_STORE_STORE_ID": true,
+            "KRAMKIT_ACR_CONSENT_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID": true
+        }
+    },
+    "kramkit_acr_consent_event": {
+        "column": {
+            "store_id": true,
+            "customer_id": true,
+            "recipient_key": true,
+            "revision": true,
+            "consent_version": true,
+            "decision": true,
+            "source": true,
+            "changed_at": true
+        },
+        "index": {
+            "KRAMKIT_ACR_CONSENT_EVENT_RECIPIENT_KEY": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_ACR_CONSENT_EVENT_STORE_ID_STORE_STORE_ID": true,
+            "KRAMKIT_ACR_CONSENT_EVENT_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID": true
+        }
+    },
+    "kramkit_acr_recipient": {
+        "column": {
+            "recipient_key": true,
+            "opted_out_at": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_acr_enrollment": {
+        "column": {
+            "enrollment_id": true,
+            "campaign_id": true,
+            "revision": true,
+            "store_id": true,
+            "customer_id": true,
+            "quote_id": true,
+            "recipient_key": true,
+            "consent_revision": true,
+            "currency": true,
+            "step": true,
+            "status": true,
+            "due_at": true,
+            "enrolled_at": true,
+            "updated_at": true
+        },
+        "index": {
+            "KRAMKIT_ACR_ENROLLMENT_STATUS_DUE_AT": true,
+            "KRAMKIT_ACR_ENROLLMENT_RECIPIENT_KEY_STATUS": true,
+            "KRAMKIT_ACR_ENROLLMENT_STORE_ID_STATUS_DUE_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_ACR_ENROLLMENT_QUOTE_ID": true,
+            "FK_D8E431E8DE8C6E6D67BCE3D0D63214B6": true,
+            "KRAMKIT_ACR_ENROLLMENT_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID": true
+        }
+    },
+    "kramkit_acr_delivery": {
+        "column": {
+            "delivery_key": true,
+            "enrollment_id": true,
+            "campaign_id": true,
+            "recipient_key": true,
+            "step": true,
+            "channel": true,
+            "status": true,
+            "cost": true,
+            "claimed_at": true,
+            "updated_at": true,
+            "variant": true,
+            "returned_at": true
+        },
+        "index": {
+            "KRAMKIT_ACR_DELIVERY_RECIPIENT_KEY_CLAIMED_AT": true,
+            "KRAMKIT_ACR_DELIVERY_STATUS_UPDATED_AT": true,
+            "KRAMKIT_ACR_DELIVERY_UPDATED_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_ACR_DELIVERY_ENROLLMENT_ID_STEP": true,
+            "FK_EDC791760BB96E17602A2A469538916E": true
+        }
+    },
+    "kramkit_acr_design": {
+        "column": {
+            "store_id": true,
+            "campaign_id": true,
+            "revision": true,
+            "currency": true,
+            "holdout_percent": true,
+            "window_days": true,
+            "minimum_improvement": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_acr_assignment": {
+        "column": {
+            "assignment_id": true,
+            "store_id": true,
+            "campaign_id": true,
+            "revision": true,
+            "customer_id": true,
+            "quote_id": true,
+            "currency": true,
+            "arm": true,
+            "offer_arm": true,
+            "assigned_at": true,
+            "window_end": true,
+            "first_submission_at": true,
+            "first_return_at": true,
+            "submission_count": true,
+            "contact_cost": true
+        },
+        "index": {
+            "IDX_5CEEB00BD35CCFE40489D5E8A320F614": true,
+            "KRAMKIT_ACR_ASSIGNMENT_STORE_ID_CUSTOMER_ID_WINDOW_END": true,
+            "KRAMKIT_ACR_ASSIGNMENT_STORE_ID_ASSIGNED_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_ACR_ASSIGNMENT_STORE_ID_CAMPAIGN_ID_REVISION_CUSTOMER_ID": true,
+            "KRAMKIT_ACR_ASSIGNMENT_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID": true
+        }
+    },
+    "kramkit_acr_budget": {
+        "column": {
+            "store_id": true,
+            "currency": true,
+            "reserved_cents": true,
+            "claimed_cents": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_acr_offer": {
+        "column": {
+            "offer_id": true,
+            "assignment_id": true,
+            "coupon_id": true,
+            "store_id": true,
+            "campaign_id": true,
+            "revision": true,
+            "customer_id": true,
+            "quote_id": true,
+            "rule_id": true,
+            "currency": true,
+            "amount_cents": true,
+            "margin_bps": true,
+            "rule_hash": true,
+            "status": true,
+            "expires_at": true,
+            "claimed_at": true
+        },
+        "index": {
+            "KRAMKIT_ACR_OFFER_STORE_ID_CURRENCY_STATUS_EXPIRES_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_ACR_OFFER_ASSIGNMENT_ID": true,
+            "KRAMKIT_ACR_OFFER_COUPON_ID": true,
+            "KRAMKIT_ACR_OFFER_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID": true
+        }
+    },
+    "kramkit_recovery_channel_permission": {
+        "column": {
+            "store_id": true,
+            "customer_id": true,
+            "channel": true,
+            "status": true,
+            "endpoint": true,
+            "endpoint_key": true,
+            "route_key": true,
+            "revision": true,
+            "challenge_key": true,
+            "requested_at": true,
+            "expires_at": true,
+            "verified_at": true,
+            "guesses": true,
+            "policy_version": true,
+            "consent_receipt": true
+        },
+        "index": {
+            "KRAMKIT_RECOVERY_CHANNEL_PERMISSION_STATUS_EXPIRES_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_RECOVERY_CHANNEL_PERMISSION_STORE_ID_STORE_STORE_ID": true,
+            "KRAMKIT_RECOVERY_CHANNEL_PERMISSION_CSTR_ID_CSTR_ENTT_ENTT_ID": true
+        }
+    },
+    "kramkit_recovery_channel_block": {
+        "column": {
+            "block_key": true,
+            "reason": true,
+            "created_at": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_recovery_channel_job": {
+        "column": {
+            "dispatch_id": true,
+            "delivery_key": true,
+            "store_id": true,
+            "customer_id": true,
+            "channel": true,
+            "provider": true,
+            "purpose": true,
+            "revision": true,
+            "endpoint_key": true,
+            "payload": true,
+            "status": true,
+            "reason": true,
+            "accounting": true,
+            "attempts": true,
+            "due_at": true,
+            "expires_at": true,
+            "reviewed_at": true,
+            "updated_at": true
+        },
+        "index": {
+            "KRAMKIT_RECOVERY_CHANNEL_JOB_STATUS_DUE_AT_DISPATCH_ID": true,
+            "KRAMKIT_RECOVERY_CHANNEL_JOB_STORE_ID_STS_REVIEWED_AT_UPDATED_AT": true,
+            "KRAMKIT_RECOVERY_CHANNEL_JOB_ACCOUNTING_UPDATED_AT": true,
+            "KRAMKIT_RECOVERY_CHANNEL_JOB_UPDATED_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_RECOVERY_CHANNEL_JOB_STORE_ID_STORE_STORE_ID": true,
+            "KRAMKIT_RECOVERY_CHANNEL_JOB_CSTR_ID_CSTR_ENTT_ENTT_ID": true
+        }
+    },
+    "kramkit_recovery_channel_feedback": {
+        "column": {
+            "store_id": true,
+            "event_id": true,
+            "dispatch_id": true,
+            "body_key": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_C274DA480543C1DA1CBC2DCD380555B3": true
+        }
+    },
+    "kramkit_recovery_channel_quota": {
+        "column": {
+            "bucket_key": true,
+            "window_at": true,
+            "used": true,
+            "cost": true,
+            "until_at": true
+        },
+        "index": {
+            "KRAMKIT_RECOVERY_CHANNEL_QUOTA_WINDOW_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_acr_guest_series": {
+        "column": {
+            "quote_id": true,
+            "store_id": true,
+            "recipient_key": true,
+            "email_key": true,
+            "address_cipher": true,
+            "cart_key": true,
+            "policy_key": true,
+            "verify_key": true,
+            "grant_key": true,
+            "step": true,
+            "status": true,
+            "requested_at": true,
+            "verified_at": true,
+            "due_at": true,
+            "expires_at": true
+        },
+        "index": {
+            "KRAMKIT_ACR_GUEST_SERIES_STATUS_DUE_AT": true,
+            "KRAMKIT_ACR_GUEST_SERIES_EXPIRES_AT": true,
+            "KRAMKIT_ACR_GUEST_SERIES_RECIPIENT_KEY_EXPIRES_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_ACR_GUEST_SERIES_QUOTE_ID_QUOTE_ENTITY_ID": true,
+            "KRAMKIT_ACR_GUEST_SERIES_VERIFY_KEY": true,
+            "KRAMKIT_ACR_GUEST_SERIES_GRANT_KEY": true
+        }
+    },
+    "kramkit_acr_guest_contact": {
+        "column": {
+            "quote_id": true,
+            "step": true,
+            "recipient_key": true,
+            "claimed_at": true
+        },
+        "index": {
+            "KRAMKIT_ACR_GUEST_CONTACT_RECIPIENT_KEY_CLAIMED_AT": true,
+            "KRAMKIT_ACR_GUEST_CONTACT_CLAIMED_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    }
+}

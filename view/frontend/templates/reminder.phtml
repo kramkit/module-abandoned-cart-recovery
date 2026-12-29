@@ -1,0 +1,35 @@
+<?php
+declare(strict_types=1);
+
+use KramKit\AbandonedCartRecovery\Model\Config;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$offer = $block->getViewModel()->offer();
+if (!$offer) {
+    return;
+}
+$preview = $offer['mode'] === Config::PREVIEW;
+?>
+<form class="block cart-reminder" method="post"
+      action="<?= $escaper->escapeUrl($block->getUrl('cartrecovery/cart/change')) ?>">
+    <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+    <input type="hidden" name="signature" value="<?= $escaper->escapeHtmlAttr($offer['signature']) ?>">
+    <?php if ($preview): ?>
+        <p><?= $escaper->escapeHtml(__('Preview only. No email will be sent.')) ?></p>
+    <?php endif; ?>
+    <?php if ($offer['cancel']): ?>
+        <p><?= $escaper->escapeHtml(__('A reminder is scheduled for this cart.')) ?></p>
+    <?php else: ?>
+        <p><?= $escaper->escapeHtml(__(
+            'Request one email at your account address after %1 minutes of cart inactivity. Cancel here before it is sent.',
+            $offer['delay']
+        )) ?></p>
+    <?php endif; ?>
+    <button class="action secondary" type="submit">
+        <span><?= $escaper->escapeHtml($offer['cancel'] ? __('Cancel reminder')
+            : ($preview ? __('Preview reminder') : __('Remind me by email'))) ?></span>
+    </button>
+</form>

@@ -1,0 +1,73 @@
+<?php
+declare(strict_types=1);
+
+use KramKit\AbandonedCartRecovery\ViewModel\Channel\Dispatches;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var Dispatches $view */
+$view = $block->getViewModel();
+$options = $view->options();
+$data = $view->data($options);
+?>
+<div class="page-main-actions">
+    <strong><?= $escaper->escapeHtml(__('Store view')) ?></strong>
+    <?php foreach ($options as $id => $label): ?>
+        <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', ['store' => $id])) ?>"
+           <?= $id === $data['store'] ? 'aria-current="page"' : '' ?>>
+            <?= $escaper->escapeHtml($label) ?>
+        </a>
+    <?php endforeach; ?>
+</div>
+<?php if (!$data['store']): ?>
+    <p><?= $escaper->escapeHtml(__('Select a store view.')) ?></p>
+    <?php return; ?>
+<?php endif; ?>
+<p>
+    <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index', [
+        'store' => $data['store'], 'reviewed' => $data['reviewed'] ? 0 : 1
+    ])) ?>"><?= $escaper->escapeHtml($data['reviewed'] ? __('Show pending review') : __('Show reviewed')) ?></a>
+</p>
+<?php if (!$data['rows']): ?>
+    <p><?= $escaper->escapeHtml(__('No dispatches match this view.')) ?></p>
+    <?php return; ?>
+<?php endif; ?>
+<table class="data-grid">
+    <caption><?= $escaper->escapeHtml(__('Up to 100 channel dispatches sorted by latest update')) ?></caption>
+    <thead><tr>
+        <?php foreach ([__('Dispatch ID'), __('Channel'), __('Provider'), __('Purpose'), __('Status'), __('Reason'),
+            __('Attempts'), __('Updated (UTC)'), __('Review')] as $heading): ?>
+            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml($heading) ?></th>
+        <?php endforeach; ?>
+    </tr></thead>
+    <tbody>
+    <?php foreach ($data['rows'] as $row): ?>
+        <tr>
+            <td><code><?= $escaper->escapeHtml($row['dispatch_id']) ?></code></td>
+            <td><?= $escaper->escapeHtml($view->channel($row['channel'])) ?></td>
+            <td><?= $escaper->escapeHtml($row['provider']) ?></td>
+            <td><?= $escaper->escapeHtml($row['purpose'] === 'verification' ? __('Verification') : __('Marketing')) ?></td>
+            <td><?= $escaper->escapeHtml($view->status($row['status'])) ?></td>
+            <td><?= $escaper->escapeHtml($view->reason($row['reason'])) ?></td>
+            <td><?= (int)$row['attempts'] ?></td>
+            <td><?= $escaper->escapeHtml($row['updated_at']) ?></td>
+            <td>
+                <?php if ($row['reviewed_at']): ?>
+                    <?= $escaper->escapeHtml($row['reviewed_at']) ?>
+                <?php else: ?>
+                    <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/acknowledge')) ?>">
+                        <?= $block->getBlockHtml('formkey') ?>
+                        <input type="hidden" name="store" value="<?= (int)$data['store'] ?>">
+                        <input type="hidden" name="dispatch_id" value="<?= $escaper->escapeHtmlAttr($row['dispatch_id']) ?>">
+                        <button type="submit" class="action-secondary">
+                            <span><?= $escaper->escapeHtml(__('Mark reviewed')) ?></span>
+                        </button>
+                    </form>
+                <?php endif; ?>
+            </td>
+        </tr>
+    <?php endforeach; ?>
+    </tbody>
+</table>

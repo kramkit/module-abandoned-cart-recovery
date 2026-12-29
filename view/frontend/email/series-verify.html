@@ -1,0 +1,13 @@
+<!--@subject {{trans "Confirm cart follow-ups from %store_name" store_name=$store.frontend_name}} @-->
+<!--@vars {
+"var store.frontend_name":"Store name",
+"var open_url":"Private confirmation URL",
+"var code":"Private confirmation code",
+"var unsubscribe_url":"Permanent cart marketing unsubscribe URL"
+} @-->
+{{template config_path="design/email/header_template"}}
+<p>{{trans "Someone asked for marketing follow-up emails about a guest cart at %store_name. If you made this request, confirm it within 24 hours." store_name=$store.frontend_name}}</p>
+<p><a href="{{var open_url|escape}}">{{trans "Open the confirmation page"}}</a></p>
+<p>{{trans "If the code field is empty, paste this code."}}<br><code>{{var code|escape}}</code></p>
+<p><a href="{{var unsubscribe_url|escape}}">{{trans "Permanently unsubscribe from cart marketing"}}</a></p>
+{{template config_path="design/email/footer_template"}}

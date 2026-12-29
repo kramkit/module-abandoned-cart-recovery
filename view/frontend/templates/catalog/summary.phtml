@@ -1,0 +1,30 @@
+<?php
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$summary = $block->getData('summary');
+?>
+<ul>
+    <?php foreach ($summary['items'] as $item): ?>
+        <li>
+            <strong><?= $escaper->escapeHtml($item['name'] ?: __('Cart item')) ?></strong>
+            <?php if ($item['variant'] !== ''): ?>
+                <br><?= $escaper->escapeHtml($item['variant']) ?>
+            <?php endif; ?>
+            <br><?= $escaper->escapeHtml(__('Quantity %1', $item['qty'])) ?>
+            <?php if ($item['price'] !== ''): ?>
+                <br><?= $escaper->escapeHtml(__('Catalog unit price %1', $item['price'])) ?>
+            <?php endif; ?>
+        </li>
+    <?php endforeach; ?>
+</ul>
+<?php if ($summary['more']): ?>
+    <p><?= $escaper->escapeHtml(__('Open your cart to see the rest.')) ?></p>
+<?php endif; ?>
+<?php if (!empty($summary['recommendations'])): ?>
+    <p><strong><?= $escaper->escapeHtml(__('You might also like')) ?></strong></p>
+    <ul>
+        <?php foreach ($summary['recommendations'] as $product): ?>
+            <li><a href="<?= $escaper->escapeUrl($product['url']) ?>"><?= $escaper->escapeHtml($product['name']) ?></a></li>
+        <?php endforeach; ?>
+    </ul>
+<?php endif; ?>

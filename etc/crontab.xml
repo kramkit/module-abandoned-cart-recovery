@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
+    <group id="default">
+        <job name="kramkit_cart_recovery_process" instance="KramKit\AbandonedCartRecovery\Cron\Process" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
+        <job name="kramkit_cart_recovery_guests" instance="KramKit\AbandonedCartRecovery\Cron\Guests" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
+        <job name="kramkit_acr_campaign_process" instance="KramKit\AbandonedCartRecovery\Cron\Campaigns" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
+        <job name="kramkit_cart_recovery_channels" instance="KramKit\AbandonedCartRecovery\Cron\Channels" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
+        <job name="kramkit_acr_guest_series" instance="KramKit\AbandonedCartRecovery\Cron\GuestSeries" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
+    </group>
+</config>

@@ -1,0 +1,355 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="kramkit_cart_handoff" resource="checkout" engine="innodb" comment="One Mail Handoff Per Quote">
+        <column xsi:type="int" name="quote_id" unsigned="true" nullable="false" comment="Claimed Quote"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="quote_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_CART_HANDOFF_QUOTE_ID_QUOTE_ENTITY_ID"
+                    table="kramkit_cart_handoff" column="quote_id" referenceTable="quote"
+                    referenceColumn="entity_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_cart_reminder" resource="default" engine="innodb" comment="Explicit Cart Reminder Requests">
+        <column xsi:type="int" name="quote_id" unsigned="true" nullable="false" comment="Quote ID"/>
+        <column xsi:type="int" name="customer_id" unsigned="true" nullable="false" comment="Requesting Customer"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Origin Store View"/>
+        <column xsi:type="varchar" name="recipient_key" length="64" nullable="false" comment="Recipient Fingerprint"/>
+        <column xsi:type="smallint" name="mode" unsigned="true" nullable="false" comment="Mode at Request"/>
+        <column xsi:type="smallint" name="delay_minutes" unsigned="true" nullable="false" comment="Requested Inactivity Minutes"/>
+        <column xsi:type="datetime" name="requested_at" nullable="false" comment="Request Time UTC"/>
+        <column xsi:type="datetime" name="due_at" nullable="false" comment="Next Check UTC"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" comment="Last Transition UTC"/>
+        <column xsi:type="varchar" name="status" length="24" nullable="false" comment="Reminder Status"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="quote_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_CART_REMINDER_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID"
+                    table="kramkit_cart_reminder" column="customer_id" referenceTable="customer_entity"
+                    referenceColumn="entity_id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_CART_REMINDER_STATUS_DUE_AT" indexType="btree">
+            <column name="status"/><column name="due_at"/>
+        </index>
+        <index referenceId="KRAMKIT_CART_REMINDER_STORE_ID_STATUS" indexType="btree">
+            <column name="store_id"/><column name="status"/>
+        </index>
+        <index referenceId="KRAMKIT_CART_REMINDER_REQUESTED_AT" indexType="btree"><column name="requested_at"/></index>
+    </table>
+    <table name="kramkit_cart_guest" resource="checkout" engine="innodb" comment="Guest Reminder and Return Grants">
+        <column xsi:type="int" name="quote_id" unsigned="true" nullable="false" comment="Guest Quote"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Request Store View"/>
+        <column xsi:type="varchar" name="email_key" length="64" nullable="false" comment="Recipient Fingerprint"/>
+        <column xsi:type="text" name="address_cipher" nullable="true" comment="Encrypted Address Until Handoff"/>
+        <column xsi:type="varchar" name="cart_key" length="64" nullable="false" comment="Requested Selections"/>
+        <column xsi:type="varchar" name="grant_key" length="64" nullable="true" comment="Single Use Grant Digest"/>
+        <column xsi:type="varchar" name="stop_key" length="64" nullable="false" comment="Erasure Grant Digest"/>
+        <column xsi:type="varchar" name="status" length="24" nullable="false" comment="Guest Reminder Status"/>
+        <column xsi:type="smallint" name="delay_minutes" unsigned="true" nullable="false" comment="Requested Delay"/>
+        <column xsi:type="datetime" name="requested_at" nullable="false" comment="Guest Request Time UTC"/>
+        <column xsi:type="datetime" name="verified_at" nullable="true" comment="Email Confirmation UTC"/>
+        <column xsi:type="datetime" name="due_at" nullable="true" comment="Next Check UTC"/>
+        <column xsi:type="datetime" name="expires_at" nullable="false" comment="Grant Expiry UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="quote_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_CART_GUEST_QUOTE_ID_QUOTE_ENTITY_ID" table="kramkit_cart_guest" column="quote_id" referenceTable="quote" referenceColumn="entity_id" onDelete="CASCADE"/>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_CART_GUEST_GRANT_KEY"><column name="grant_key"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_CART_GUEST_STOP_KEY"><column name="stop_key"/></constraint>
+        <index referenceId="KRAMKIT_CART_GUEST_STORE_ID_STATUS"><column name="store_id"/><column name="status"/></index>
+        <index referenceId="KRAMKIT_CART_GUEST_EMAIL_KEY"><column name="email_key"/></index>
+        <index referenceId="KRAMKIT_CART_GUEST_STATUS_DUE_AT"><column name="status"/><column name="due_at"/></index>
+        <index referenceId="KRAMKIT_CART_GUEST_EXPIRES_AT"><column name="expires_at"/></index>
+    </table>
+    <table name="kramkit_cart_guest_block" resource="default" engine="innodb" comment="Guest Email Suppression">
+        <column xsi:type="varchar" name="email_key" length="64" nullable="false" comment="Blocked Recipient Fingerprint"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="email_key"/></constraint>
+    </table>
+    <table name="kramkit_cart_limit" resource="default" engine="innodb" comment="Short Lived Request Limits">
+        <column xsi:type="varchar" name="bucket" length="64" nullable="false" comment="Rate Limit Bucket"/>
+        <column xsi:type="int" name="used" unsigned="true" nullable="false" comment="Request Count"/>
+        <column xsi:type="datetime" name="expires_at" nullable="false" comment="Limit Expiry UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="bucket"/></constraint>
+        <index referenceId="KRAMKIT_CART_LIMIT_EXPIRES_AT"><column name="expires_at"/></index>
+    </table>
+    <table name="kramkit_acr_campaign" resource="default" engine="innodb" comment="Store View Cart Campaigns">
+        <column xsi:type="int" name="campaign_id" unsigned="true" nullable="false" identity="true" comment="Campaign ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store View"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" comment="Campaign Revision"/>
+        <column xsi:type="varchar" name="name" length="120" nullable="false" comment="Campaign Name"/>
+        <column xsi:type="varchar" name="state" length="16" nullable="false" comment="Campaign State"/>
+        <column xsi:type="text" name="draft" nullable="false" comment="Draft Rules"/>
+        <column xsi:type="text" name="published" nullable="true" comment="Last Published Rules"/>
+        <column xsi:type="datetime" name="started_at" nullable="true" comment="Last Publication Time UTC"/>
+        <column xsi:type="datetime" name="seed_at" nullable="true" comment="Successful Seed Handoff UTC"/>
+        <column xsi:type="text" name="audience_summary" nullable="true" comment="Audience Comparison"/>
+        <column xsi:type="smallint" name="recipient_cap" unsigned="true" nullable="false" default="2" comment="Seven Day Recipient Cap"/>
+        <column xsi:type="int" name="scan_after" unsigned="true" nullable="false" default="0" comment="Quote Scan Cursor"/>
+        <column xsi:type="datetime" name="scanned_at" nullable="true" comment="Last Queue Scan UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="campaign_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_ACR_CAMPAIGN_STORE" table="kramkit_acr_campaign" column="store_id"
+                    referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_ACR_CAMPAIGN_STATE_SCAN" indexType="btree"><column name="state"/><column name="scanned_at"/></index>
+    </table>
+    <table name="kramkit_acr_consent" resource="default" engine="innodb" comment="Current Cart Marketing Permission">
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store View"/>
+        <column xsi:type="int" name="customer_id" unsigned="true" nullable="false" comment="Customer ID"/>
+        <column xsi:type="varchar" name="recipient_key" length="64" nullable="false" comment="Recipient Fingerprint"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" comment="Consent Revision"/>
+        <column xsi:type="varchar" name="consent_version" length="16" nullable="false" comment="Displayed Consent Version"/>
+        <column xsi:type="varchar" name="decision" length="16" nullable="false" comment="Customer Choice"/>
+        <column xsi:type="varchar" name="source" length="16" nullable="false" comment="Consent Surface"/>
+        <column xsi:type="datetime" name="changed_at" nullable="false" comment="Consent Time UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="store_id"/><column name="customer_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_ACR_CONSENT_STORE" table="kramkit_acr_consent" column="store_id"
+                    referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_ACR_CONSENT_CUSTOMER" table="kramkit_acr_consent" column="customer_id"
+                    referenceTable="customer_entity" referenceColumn="entity_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_acr_consent_event" resource="default" engine="innodb" comment="Historical Cart Marketing Choices">
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store View"/>
+        <column xsi:type="int" name="customer_id" unsigned="true" nullable="false" comment="Customer ID"/>
+        <column xsi:type="varchar" name="recipient_key" length="64" nullable="false" comment="Recipient Fingerprint"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" comment="Consent Revision"/>
+        <column xsi:type="varchar" name="consent_version" length="16" nullable="false" comment="Displayed Consent Version"/>
+        <column xsi:type="varchar" name="decision" length="16" nullable="false" comment="Customer Choice"/>
+        <column xsi:type="varchar" name="source" length="16" nullable="false" comment="Consent Surface"/>
+        <column xsi:type="datetime" name="changed_at" nullable="false" comment="Consent Time UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="store_id"/><column name="customer_id"/><column name="revision"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_ACR_CONSENT_EVENT_STORE" table="kramkit_acr_consent_event" column="store_id"
+                    referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_ACR_CONSENT_EVENT_CUSTOMER" table="kramkit_acr_consent_event" column="customer_id"
+                    referenceTable="customer_entity" referenceColumn="entity_id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_ACR_CONSENT_EVENT_RECIPIENT" indexType="btree"><column name="recipient_key"/></index>
+    </table>
+    <table name="kramkit_acr_recipient" resource="default" engine="innodb" comment="Campaign Recipient Contact Controls">
+        <column xsi:type="varchar" name="recipient_key" length="64" nullable="false" comment="Recipient Fingerprint"/>
+        <column xsi:type="datetime" name="opted_out_at" nullable="true" comment="Permanent Opt-out Time UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="recipient_key"/></constraint>
+    </table>
+    <table name="kramkit_acr_enrollment" resource="default" engine="innodb" comment="Permissioned Cart Campaign Enrollments">
+        <column xsi:type="int" name="enrollment_id" unsigned="true" nullable="false" identity="true" comment="Enrollment ID"/>
+        <column xsi:type="int" name="campaign_id" unsigned="true" nullable="false" comment="Campaign ID"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" comment="Enrolled Campaign Revision"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store View"/>
+        <column xsi:type="int" name="customer_id" unsigned="true" nullable="false" comment="Customer ID"/>
+        <column xsi:type="int" name="quote_id" unsigned="true" nullable="false" comment="Quote ID"/>
+        <column xsi:type="varchar" name="recipient_key" length="64" nullable="false" comment="Recipient Fingerprint"/>
+        <column xsi:type="int" name="consent_revision" unsigned="true" nullable="false" comment="Consent Revision"/>
+        <column xsi:type="varchar" name="currency" length="3" nullable="false" comment="Enrolled Quote Currency"/>
+        <column xsi:type="smallint" name="step" unsigned="true" nullable="false" comment="Next Step Index"/>
+        <column xsi:type="varchar" name="status" length="24" nullable="false" comment="Enrollment Status"/>
+        <column xsi:type="datetime" name="due_at" nullable="false" comment="Next Decision UTC"/>
+        <column xsi:type="datetime" name="enrolled_at" nullable="false" comment="Enrollment Time UTC"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" comment="Last Transition UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="enrollment_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_ACR_ENROLLMENT_QUOTE"><column name="quote_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_ACR_ENROLLMENT_CAMPAIGN" table="kramkit_acr_enrollment" column="campaign_id"
+                    referenceTable="kramkit_acr_campaign" referenceColumn="campaign_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_ACR_ENROLLMENT_CUSTOMER" table="kramkit_acr_enrollment" column="customer_id"
+                    referenceTable="customer_entity" referenceColumn="entity_id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_ACR_ENROLLMENT_STATUS_DUE" indexType="btree"><column name="status"/><column name="due_at"/></index>
+        <index referenceId="KRAMKIT_ACR_ENROLLMENT_RECIPIENT" indexType="btree"><column name="recipient_key"/><column name="status"/></index>
+        <index referenceId="KK_ACR_STORE_STATUS_DUE" indexType="btree"><column name="store_id"/><column name="status"/><column name="due_at"/></index>
+    </table>
+    <table name="kramkit_acr_delivery" resource="default" engine="innodb" comment="Exclusive Campaign Contact Handoffs">
+        <column xsi:type="varchar" name="delivery_key" length="64" nullable="false" comment="Random Delivery Key"/>
+        <column xsi:type="int" name="enrollment_id" unsigned="true" nullable="false" comment="Enrollment ID"/>
+        <column xsi:type="int" name="campaign_id" unsigned="true" nullable="false" comment="Campaign ID"/>
+        <column xsi:type="varchar" name="recipient_key" length="64" nullable="false" comment="Recipient Fingerprint"/>
+        <column xsi:type="smallint" name="step" unsigned="true" nullable="false" comment="Claimed Step Index"/>
+        <column xsi:type="varchar" name="channel" length="16" nullable="false" comment="Delivery Channel"/>
+        <column xsi:type="varchar" name="status" length="24" nullable="false" comment="Delivery Status"/>
+        <column xsi:type="decimal" name="cost" scale="4" precision="12" nullable="false" comment="Configured Contact Cost"/>
+        <column xsi:type="varchar" name="variant" length="1" nullable="true" comment="Email Test Arm"/>
+        <column xsi:type="datetime" name="returned_at" nullable="true" comment="First Authenticated Return from This Message UTC"/>
+        <column xsi:type="datetime" name="claimed_at" nullable="false" comment="Exclusive Claim Time UTC"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" comment="Last Change UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="delivery_key"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_ACR_DELIVERY_ENROLLMENT_STEP"><column name="enrollment_id"/><column name="step"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_ACR_DELIVERY_ENROLLMENT" table="kramkit_acr_delivery" column="enrollment_id"
+                    referenceTable="kramkit_acr_enrollment" referenceColumn="enrollment_id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_ACR_DELIVERY_STATUS_UPDATED" indexType="btree"><column name="status"/><column name="updated_at"/></index>
+        <index referenceId="KRAMKIT_ACR_DELIVERY_UPDATED" indexType="btree"><column name="updated_at"/></index>
+        <index referenceId="KRAMKIT_ACR_DELIVERY_RECIPIENT_CLAIMED" indexType="btree"><column name="recipient_key"/><column name="claimed_at"/></index>
+    </table>
+    <table name="kramkit_acr_design" resource="default" engine="innodb" comment="Recovery Experiment Design by Currency">
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store View ID"/>
+        <column xsi:type="int" name="campaign_id" unsigned="true" nullable="false" comment="Campaign ID"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" comment="Campaign Revision"/>
+        <column xsi:type="varchar" name="currency" length="3" nullable="false" comment="Order Currency"/>
+        <column xsi:type="smallint" name="holdout_percent" unsigned="true" nullable="false" comment="Holdout Percent"/>
+        <column xsi:type="smallint" name="window_days" unsigned="true" nullable="false" comment="Outcome Window Days"/>
+        <column xsi:type="decimal" name="minimum_improvement" scale="4" precision="16" nullable="false" default="0" comment="Minimum Detectable Improvement Per Recipient"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="store_id"/><column name="campaign_id"/><column name="revision"/><column name="currency"/>
+        </constraint>
+    </table>
+    <table name="kramkit_acr_assignment" resource="default" engine="innodb" comment="Recovery Recipient Experiment Assignments">
+        <column xsi:type="int" name="assignment_id" unsigned="true" nullable="false" identity="true" comment="Assignment ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store View ID"/>
+        <column xsi:type="int" name="campaign_id" unsigned="true" nullable="false" comment="Campaign ID"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" comment="Campaign Revision"/>
+        <column xsi:type="int" name="customer_id" unsigned="true" nullable="false" comment="Eligible Account ID"/>
+        <column xsi:type="int" name="quote_id" unsigned="true" nullable="false" comment="Origin Quote ID"/>
+        <column xsi:type="varchar" name="currency" length="3" nullable="false" comment="Order Currency"/>
+        <column xsi:type="varchar" name="arm" length="12" nullable="false" comment="Marketing Experiment Arm"/>
+        <column xsi:type="varchar" name="offer_arm" length="12" nullable="true" comment="Incentive Experiment Arm"/>
+        <column xsi:type="datetime" name="assigned_at" nullable="false" comment="Assignment Time UTC"/>
+        <column xsi:type="datetime" name="window_end" nullable="false" comment="Outcome Window End UTC"/>
+        <column xsi:type="datetime" name="first_submission_at" nullable="true" comment="First Successful Transport Submission UTC"/>
+        <column xsi:type="datetime" name="first_return_at" nullable="true" comment="First Verified Return UTC"/>
+        <column xsi:type="int" name="submission_count" unsigned="true" nullable="false" default="0" comment="Confirmed Transport Submissions"/>
+        <column xsi:type="decimal" name="contact_cost" precision="16" scale="4" nullable="false" default="0" comment="Submitted Contact Cost"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="assignment_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_ACR_ASSIGNMENT_RECIPIENT">
+            <column name="store_id"/><column name="campaign_id"/><column name="revision"/><column name="customer_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_ACR_ASSIGNMENT_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID"
+                    table="kramkit_acr_assignment" column="customer_id" referenceTable="customer_entity" referenceColumn="entity_id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_ACR_ASSIGNMENT_REPORT" indexType="btree">
+            <column name="store_id"/><column name="campaign_id"/><column name="revision"/><column name="assignment_id"/>
+        </index>
+        <index referenceId="KRAMKIT_ACR_ASSIGNMENT_OVERLAP" indexType="btree">
+            <column name="store_id"/><column name="customer_id"/><column name="window_end"/>
+        </index>
+        <index referenceId="KK_ACR_STORE_ASSIGNED" indexType="btree"><column name="store_id"/><column name="assigned_at"/></index>
+    </table>
+    <table name="kramkit_acr_budget" resource="default" engine="innodb" comment="Recovery Incentive Budget by Store and Base Currency">
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store View ID"/>
+        <column xsi:type="varchar" name="currency" length="3" nullable="false" comment="Base Currency"/>
+        <column xsi:type="bigint" name="reserved_cents" unsigned="true" nullable="false" default="0" comment="Reserved Minor Units"/>
+        <column xsi:type="bigint" name="claimed_cents" unsigned="true" nullable="false" default="0" comment="Claimed Minor Units"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="store_id"/><column name="currency"/></constraint>
+    </table>
+    <table name="kramkit_acr_offer" resource="default" engine="innodb" comment="Reserved and Claimed Recovery Incentives">
+        <column xsi:type="int" name="offer_id" unsigned="true" nullable="false" identity="true" comment="Offer ID"/>
+        <column xsi:type="int" name="assignment_id" unsigned="true" nullable="false" comment="Original Experiment Assignment ID"/>
+        <column xsi:type="int" name="coupon_id" unsigned="true" nullable="false" comment="Magento Sales Rule Coupon ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store View ID"/>
+        <column xsi:type="int" name="campaign_id" unsigned="true" nullable="false" comment="Campaign ID"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" comment="Campaign Revision"/>
+        <column xsi:type="int" name="customer_id" unsigned="true" nullable="true" comment="Eligible Account ID"/>
+        <column xsi:type="int" name="quote_id" unsigned="true" nullable="false" comment="Origin Quote ID"/>
+        <column xsi:type="int" name="rule_id" unsigned="true" nullable="false" comment="Magento Sales Rule ID"/>
+        <column xsi:type="varchar" name="currency" length="3" nullable="false" comment="Base Currency"/>
+        <column xsi:type="bigint" name="amount_cents" unsigned="true" nullable="false" comment="Maximum Discount Minor Units"/>
+        <column xsi:type="smallint" name="margin_bps" unsigned="true" nullable="false" comment="Minimum Margin Basis Points"/>
+        <column xsi:type="varchar" name="rule_hash" length="64" nullable="false" comment="Rule Conditions Fingerprint"/>
+        <column xsi:type="varchar" name="status" length="12" nullable="false" comment="Budget Reservation State"/>
+        <column xsi:type="datetime" name="expires_at" nullable="false" comment="Expiration UTC"/>
+        <column xsi:type="datetime" name="claimed_at" nullable="true" comment="Order Placement Claim UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="offer_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_ACR_OFFER_ASSIGNMENT_ID"><column name="assignment_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_ACR_OFFER_COUPON_ID"><column name="coupon_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_ACR_OFFER_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID"
+                    table="kramkit_acr_offer" column="customer_id" referenceTable="customer_entity" referenceColumn="entity_id" onDelete="SET NULL"/>
+        <index referenceId="KRAMKIT_ACR_OFFER_BUDGET_EXPIRY" indexType="btree">
+            <column name="store_id"/><column name="currency"/><column name="status"/><column name="expires_at"/>
+        </index>
+    </table>
+    <table name="kramkit_recovery_channel_permission" resource="default" engine="innodb" comment="Cart Recovery Channel Permissions">
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store View"/>
+        <column xsi:type="int" name="customer_id" unsigned="true" nullable="false" comment="Customer"/>
+        <column xsi:type="varchar" name="channel" length="16" nullable="false" comment="Channel"/>
+        <column xsi:type="varchar" name="status" length="16" nullable="false" comment="Permission Status"/>
+        <column xsi:type="text" name="endpoint" nullable="false" comment="Encrypted Destination"/>
+        <column xsi:type="varchar" name="endpoint_key" length="64" nullable="false" comment="Destination Fingerprint"/>
+        <column xsi:type="varchar" name="route_key" length="64" nullable="false" comment="Relay Route Fingerprint"/>
+        <column xsi:type="varchar" name="revision" length="48" nullable="false" comment="Permission Revision"/>
+        <column xsi:type="varchar" name="challenge_key" length="64" nullable="true" comment="Verification Challenge Fingerprint"/>
+        <column xsi:type="bigint" name="requested_at" unsigned="true" nullable="false" default="0" comment="Requested Unix Time"/>
+        <column xsi:type="bigint" name="expires_at" unsigned="true" nullable="false" default="0" comment="Expiry Unix Time"/>
+        <column xsi:type="bigint" name="verified_at" unsigned="true" nullable="false" default="0" comment="Verified Unix Time"/>
+        <column xsi:type="smallint" name="guesses" unsigned="true" nullable="false" default="0" comment="Code Attempts"/>
+        <column xsi:type="varchar" name="policy_version" length="32" nullable="false" comment="Permission Policy Version"/>
+        <column xsi:type="text" name="consent_receipt" nullable="true" comment="Encrypted Optional Consent Receipt"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="store_id"/><column name="customer_id"/><column name="channel"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="KK_ACR_CH_PERMISSION_STORE"
+                    table="kramkit_recovery_channel_permission" column="store_id" referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="KK_ACR_CH_PERMISSION_CUSTOMER"
+                    table="kramkit_recovery_channel_permission" column="customer_id" referenceTable="customer_entity" referenceColumn="entity_id" onDelete="CASCADE"/>
+        <index referenceId="KK_ACR_CH_PERMISSION_EXPIRY" indexType="btree"><column name="status"/><column name="expires_at"/></index>
+    </table>
+    <table name="kramkit_recovery_channel_block" resource="default" engine="innodb" comment="Cart Recovery Channel Suppression">
+        <column xsi:type="varchar" name="block_key" length="64" nullable="false" comment="Suppression Fingerprint"/>
+        <column xsi:type="varchar" name="reason" length="16" nullable="false" comment="Suppression Reason"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" on_update="false" default="CURRENT_TIMESTAMP" comment="Recorded At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="block_key"/></constraint>
+    </table>
+    <table name="kramkit_recovery_channel_job" resource="default" engine="innodb" comment="Cart Recovery Channel Dispatches">
+        <column xsi:type="varchar" name="dispatch_id" length="64" nullable="false" comment="Dispatch Identifier"/>
+        <column xsi:type="varchar" name="delivery_key" length="128" nullable="true" comment="Marketing Delivery Key"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store View"/>
+        <column xsi:type="int" name="customer_id" unsigned="true" nullable="false" comment="Customer"/>
+        <column xsi:type="varchar" name="channel" length="16" nullable="false" comment="Channel"/>
+        <column xsi:type="varchar" name="provider" length="16" nullable="false" default="relay" comment="Delivery Provider"/>
+        <column xsi:type="varchar" name="purpose" length="16" nullable="false" comment="Dispatch Purpose"/>
+        <column xsi:type="varchar" name="revision" length="48" nullable="false" comment="Permission Revision"/>
+        <column xsi:type="varchar" name="endpoint_key" length="64" nullable="false" comment="Destination Fingerprint"/>
+        <column xsi:type="text" name="payload" nullable="true" comment="Encrypted Pending Payload"/>
+        <column xsi:type="varchar" name="status" length="16" nullable="false" default="queued" comment="Dispatch Status"/>
+        <column xsi:type="varchar" name="reason" length="32" nullable="true" comment="Dispatch Reason"/>
+        <column xsi:type="varchar" name="accounting" length="12" nullable="false" default="none" comment="Submission Accounting Status"/>
+        <column xsi:type="smallint" name="attempts" unsigned="true" nullable="false" default="0" comment="Transport Attempts"/>
+        <column xsi:type="bigint" name="due_at" unsigned="true" nullable="false" comment="Next Attempt Unix Time"/>
+        <column xsi:type="bigint" name="expires_at" unsigned="true" nullable="false" comment="Expiry Unix Time"/>
+        <column xsi:type="timestamp" name="reviewed_at" nullable="true" on_update="false" comment="Review Time"/>
+        <column xsi:type="timestamp" name="updated_at" nullable="false" on_update="false" default="CURRENT_TIMESTAMP" comment="Last Updated Time"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="dispatch_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KK_ACR_CH_JOB_STORE"
+                    table="kramkit_recovery_channel_job" column="store_id" referenceTable="store" referenceColumn="store_id" onDelete="CASCADE"/>
+        <constraint xsi:type="foreign" referenceId="KK_ACR_CH_JOB_CUSTOMER"
+                    table="kramkit_recovery_channel_job" column="customer_id" referenceTable="customer_entity" referenceColumn="entity_id" onDelete="CASCADE"/>
+        <index referenceId="KK_ACR_CH_JOB_DUE" indexType="btree"><column name="status"/><column name="due_at"/><column name="dispatch_id"/></index>
+        <index referenceId="KK_ACR_CH_JOB_REVIEW" indexType="btree"><column name="store_id"/><column name="status"/><column name="reviewed_at"/><column name="updated_at"/></index>
+        <index referenceId="KK_ACR_CH_JOB_ACCOUNTING" indexType="btree"><column name="accounting"/><column name="updated_at"/></index>
+        <index referenceId="KK_ACR_CH_JOB_UPDATED" indexType="btree"><column name="updated_at"/></index>
+    </table>
+    <table name="kramkit_recovery_channel_feedback" resource="default" engine="innodb" comment="Cart Recovery Relay Feedback Receipts">
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store View"/>
+        <column xsi:type="varchar" name="event_id" length="64" nullable="false" comment="Event Identifier Fingerprint"/>
+        <column xsi:type="varchar" name="dispatch_id" length="64" nullable="false" comment="Dispatch Identifier"/>
+        <column xsi:type="varchar" name="body_key" length="64" nullable="false" comment="Event Payload Fingerprint"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="store_id"/><column name="event_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KK_ACR_CH_FEEDBACK_JOB"
+                    table="kramkit_recovery_channel_feedback" column="dispatch_id"
+                    referenceTable="kramkit_recovery_channel_job" referenceColumn="dispatch_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_recovery_channel_quota" resource="default" engine="innodb" comment="Cart Recovery Channel Quotas">
+        <column xsi:type="varchar" name="bucket_key" length="64" nullable="false" comment="Quota Bucket Fingerprint"/>
+        <column xsi:type="bigint" name="window_at" unsigned="true" nullable="false" comment="Quota Window Unix Time"/>
+        <column xsi:type="int" name="used" unsigned="true" nullable="false" default="0" comment="Reserved Calls"/>
+        <column xsi:type="bigint" name="cost" unsigned="true" nullable="false" default="0" comment="Reserved Cost Units"/>
+        <column xsi:type="bigint" name="until_at" unsigned="true" nullable="false" default="0" comment="Provider Pause Until Unix Time"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="bucket_key"/><column name="window_at"/></constraint>
+        <index referenceId="KK_ACR_CH_QUOTA_WINDOW" indexType="btree"><column name="window_at"/></index>
+    </table>
+    <table name="kramkit_acr_guest_series" resource="checkout" engine="innodb" comment="Verified Guest Cart Marketing Series">
+        <column xsi:type="int" name="quote_id" unsigned="true" nullable="false" comment="Guest Quote"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Request Store View"/>
+        <column xsi:type="varchar" name="recipient_key" length="64" nullable="false" comment="Marketing Recipient Fingerprint"/>
+        <column xsi:type="varchar" name="email_key" length="64" nullable="false" comment="Guest Service Recipient Fingerprint"/>
+        <column xsi:type="text" name="address_cipher" nullable="true" comment="Encrypted Verified Address"/>
+        <column xsi:type="varchar" name="cart_key" length="64" nullable="false" comment="Requested Selections"/>
+        <column xsi:type="varchar" name="policy_key" length="64" nullable="false" comment="Consent and Settings Fingerprint"/>
+        <column xsi:type="varchar" name="verify_key" length="64" nullable="true" comment="Single Use Verification Digest"/>
+        <column xsi:type="varchar" name="grant_key" length="64" nullable="true" comment="Single Use Return Digest"/>
+        <column xsi:type="smallint" name="step" unsigned="true" nullable="false" default="0" comment="Current Step Index"/>
+        <column xsi:type="varchar" name="status" length="16" nullable="false" comment="Series State"/>
+        <column xsi:type="datetime" name="requested_at" nullable="false" comment="Request Time UTC"/>
+        <column xsi:type="datetime" name="verified_at" nullable="true" comment="Verification Time UTC"/>
+        <column xsi:type="datetime" name="due_at" nullable="true" comment="Next Due Time UTC"/>
+        <column xsi:type="datetime" name="expires_at" nullable="false" comment="Series Expiry UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="quote_id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KRAMKIT_ACR_GUEST_SERIES_QUOTE" table="kramkit_acr_guest_series" column="quote_id" referenceTable="quote" referenceColumn="entity_id" onDelete="CASCADE"/>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_ACR_GUEST_SERIES_VERIFY"><column name="verify_key"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_ACR_GUEST_SERIES_GRANT"><column name="grant_key"/></constraint>
+        <index referenceId="KRAMKIT_ACR_GUEST_SERIES_DUE"><column name="status"/><column name="due_at"/></index>
+        <index referenceId="KRAMKIT_ACR_GUEST_SERIES_EXPIRY"><column name="expires_at"/></index>
+        <index referenceId="KRAMKIT_ACR_GUEST_SERIES_RECIPIENT"><column name="recipient_key"/><column name="expires_at"/></index>
+    </table>
+    <table name="kramkit_acr_guest_contact" resource="default" engine="innodb" comment="Guest Cart Marketing Frequency Claims">
+        <column xsi:type="int" name="quote_id" unsigned="true" nullable="false" comment="Guest Quote ID at Claim"/>
+        <column xsi:type="smallint" name="step" unsigned="true" nullable="false" comment="Step Index at Claim"/>
+        <column xsi:type="varchar" name="recipient_key" length="64" nullable="false" comment="Marketing Recipient Fingerprint"/>
+        <column xsi:type="datetime" name="claimed_at" nullable="false" comment="Handoff Claim Time UTC"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="quote_id"/><column name="step"/></constraint>
+        <index referenceId="KRAMKIT_ACR_GUEST_CONTACT_RECIPIENT"><column name="recipient_key"/><column name="claimed_at"/></index>
+        <index referenceId="KRAMKIT_ACR_GUEST_CONTACT_CLAIMED"><column name="claimed_at"/></index>
+    </table>
+</schema>

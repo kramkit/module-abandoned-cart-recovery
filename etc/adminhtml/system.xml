@@ -1,0 +1,341 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <tab id="kramkit" translate="label" sortOrder="510"><label>KramKit</label></tab>
+        <section id="kramkit_cart_recovery" translate="label" sortOrder="145" showInDefault="1" showInWebsite="1" showInStore="1">
+            <label>Abandoned Cart Recovery</label>
+            <tab>kramkit</tab>
+            <resource>KramKit_AbandonedCartRecovery::config</resource>
+            <group id="general" translate="label" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>One-time reminders</label>
+                <field id="mode" type="select" translate="label comment" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Mode</label>
+                    <source_model>KramKit\AbandonedCartRecovery\Model\Config\Mode</source_model>
+                    <comment>Preview schedules dry runs without sending mail. Live enables explicitly requested reminders. Pause published marketing campaigns separately under Marketing > Cart Campaigns.</comment>
+                </field>
+                <field id="delay_minutes" type="text" translate="label comment" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Reminder delay in minutes</label>
+                    <comment>Enter a whole number from 15 to 10080.</comment>
+                    <validate>validate-digits validate-digits-range digits-range-15-10080</validate>
+                    <backend_model>KramKit\AbandonedCartRecovery\Model\Config\Backend\Delay</backend_model>
+                </field>
+                <field id="identity" type="select" translate="label" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Sender</label>
+                    <source_model>Magento\Config\Model\Config\Source\Email\Identity</source_model>
+                </field>
+                <field id="template" type="select" translate="label" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Reminder email template</label>
+                    <source_model>Magento\Config\Model\Config\Source\Email\Template</source_model>
+                </field>
+                <field id="batch_size" type="text" translate="label comment" sortOrder="50" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Maximum due records per worker</label>
+                    <comment>Each account, guest and campaign job processes up to this many due records per run across all stores. Choose 1 to 2000. Check mail capacity before raising the default of 100.</comment>
+                    <validate>validate-digits validate-digits-range digits-range-1-2000</validate>
+                    <backend_model>KramKit\AbandonedCartRecovery\Model\Config\Backend\Batch</backend_model>
+                </field>
+            </group>
+            <group id="guest" translate="label" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Guest cart recovery</label>
+                <field id="enabled" type="select" translate="label comment" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Allow verified guest requests</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>In Live mode, guests can request a verification email and one cart reminder. Preview shows the form without collecting addresses. Requires HTTPS.</comment>
+                </field>
+            </group>
+            <group id="economics" translate="label" sortOrder="45" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Campaign Economics</label>
+                <field id="minimum_improvement" type="text" translate="label comment" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Minimum detectable improvement</label>
+                    <comment>Enter the smallest meaningful increase in net contribution per eligible recipient in the cohort currency. Set it before enrollment. Zero disables the lift estimate.</comment>
+                    <validate>validate-number validate-zero-or-greater</validate>
+                </field>
+                <field id="budget" type="text" translate="label comment" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Recovery coupon budget</label>
+                    <comment>Maximum combined reserved and claimed coupon amount for this store view in its base currency, across campaign revisions. Zero disables recovery coupons.</comment>
+                    <validate>validate-number validate-zero-or-greater</validate>
+                </field>
+                <field id="margin" type="text" translate="label comment" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Minimum merchandise margin percent</label>
+                    <comment>Enter 0 to 100. Margin is calculated from the cart subtotal after the coupon against recorded unit costs. Missing product costs make the cart ineligible.</comment>
+                    <validate>validate-number validate-number-range number-range-0-100</validate>
+                </field>
+                <field id="expiry_hours" type="text" translate="label comment" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Coupon expiration in hours</label>
+                    <comment>Enter a whole number from 1 to 168. A coupon also expires at the end of the recipient outcome window.</comment>
+                    <validate>validate-digits validate-digits-range digits-range-1-168</validate>
+                </field>
+            </group>
+            <group id="relay" translate="label" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Channel Settings and Optional HTTPS Relay</label>
+                <field id="external_email" type="select" translate="label comment" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>External Platform Owns Marketing Email</label>
+                    <comment>Block local marketing email while the external platform owns this store view workflow. Requested service mail keeps its independent policy.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="url" type="text" translate="label comment" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Relay HTTPS URL</label>
+                    <comment>Use a public HTTPS hostname on port 443 and an optional path. Redirects and URL credentials are unavailable.</comment>
+                </field>
+                <field id="secret" type="obscure" translate="label comment" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Outbound Signing Secret</label>
+                    <comment>Enter an independent random secret with 32 to 256 printable ASCII characters.</comment>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                </field>
+                <field id="feedback_secret" type="obscure" translate="label comment" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Feedback Signing Secret</label>
+                    <comment>Set a different random secret with 32 to 256 printable ASCII characters.</comment>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                </field>
+                <field id="per_minute" type="text" translate="label comment" sortOrder="50" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Provider Calls per Minute</label>
+                    <comment>Shared across store views using the same provider account, Web Push key or relay hostname. Enter 1 to 6000.</comment>
+                </field>
+                <field id="require_cookie_consent" type="select" translate="label comment" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Require KramKit Marketing Cookie Consent</label>
+                    <comment>Also require valid KramKit Cookie Consent marketing permission at enrollment and dispatch. A separate verified channel opt-in is required.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="webhook_telemetry" type="select" translate="label comment" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Publish KramKit Webhooks Status</label>
+                    <comment>Expose channel and status for a KramKit Webhooks Magento event binding.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+            </group>
+            <group id="channel_sms" translate="label" sortOrder="71" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>SMS Recovery</label>
+                <field id="owner" type="select" translate="label comment" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Delivery Provider</label>
+                    <comment>Select a direct provider or the optional relay. A sender change requires new verification. External Platform disables local sending.</comment>
+                    <source_model>KramKit\AbandonedCartRecovery\Model\Channel\Owner</source_model>
+                </field>
+                <field id="account_sid" type="text" translate="label comment" sortOrder="11" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Twilio Account SID</label>
+                    <comment>Enter the Account SID beginning with AC.</comment>
+                    <depends><field id="owner">twilio</field></depends>
+                </field>
+                <field id="auth_token" type="obscure" translate="label comment" sortOrder="12" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Twilio Auth Token</label>
+                    <comment>Use the Auth Token for this account.</comment>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                    <depends><field id="owner">twilio</field></depends>
+                </field>
+                <field id="from" type="text" translate="label comment" sortOrder="13" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Twilio Sender Number</label>
+                    <comment>Use an SMS-capable Twilio number in international format, for example +12025550101.</comment>
+                    <depends><field id="owner">twilio</field></depends>
+                </field>
+                <field id="daily_limit" type="text" translate="label comment" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Maximum Calls per UTC Day</label>
+                    <comment>Store-view attempt cap including verification and rate-limit retries. Enter 1 to 100000.</comment>
+                </field>
+                <field id="cost_units" type="text" translate="label comment" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Cost Units per Call</label>
+                    <comment>Enter 0 to 1000000 using the same units as the daily budget.</comment>
+                </field>
+                <field id="daily_budget" type="text" translate="label comment" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Cost Budget per UTC Day</label>
+                    <comment>Enter 0 to 1000000000. The store view reserves the configured cost before each attempt.</comment>
+                </field>
+            </group>
+            <group id="channel_whatsapp" translate="label" sortOrder="72" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>WhatsApp Recovery</label>
+                <field id="owner" type="select" translate="label comment" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Delivery Provider</label>
+                    <comment>Select a direct provider or the optional relay. A sender change requires new verification. External Platform disables local sending.</comment>
+                    <source_model>KramKit\AbandonedCartRecovery\Model\Channel\Owner</source_model>
+                </field>
+                <field id="phone_number_id" type="text" translate="label comment" sortOrder="11" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Meta Phone Number ID</label>
+                    <comment>Enter the numeric phone number ID from WhatsApp Manager.</comment>
+                    <depends><field id="owner">whatsapp</field></depends>
+                </field>
+                <field id="access_token" type="obscure" translate="label comment" sortOrder="12" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Meta Access Token</label>
+                    <comment>Use a system user token with WhatsApp messaging permission.</comment>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                    <depends><field id="owner">whatsapp</field></depends>
+                </field>
+                <field id="api_version" type="text" translate="label comment" sortOrder="13" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Graph API Version</label>
+                    <comment>Use the supported version configured for your Meta app, for example v23.0.</comment>
+                    <depends><field id="owner">whatsapp</field></depends>
+                </field>
+                <field id="language" type="text" translate="label comment" sortOrder="14" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Template Language</label>
+                    <comment>Use the approved language for both templates, for example en_US.</comment>
+                    <depends><field id="owner">whatsapp</field></depends>
+                </field>
+                <field id="verification_template" type="text" translate="label comment" sortOrder="15" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Authentication Template</label>
+                    <comment>Use an approved template with a copy code button at position 0.</comment>
+                    <depends><field id="owner">whatsapp</field></depends>
+                </field>
+                <field id="campaign_template" type="text" translate="label comment" sortOrder="16" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Marketing Template</label>
+                    <comment>Use one positional body parameter and two dynamic URL buttons for the cart and unsubscribe links.</comment>
+                    <depends><field id="owner">whatsapp</field></depends>
+                </field>
+                <field id="return_url_prefix" type="text" translate="label comment" sortOrder="17" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Cart Button URL Prefix</label>
+                    <comment>Copy the first prefix from Saved Channel Settings. Append {{1}} only in the Meta template.</comment>
+                    <depends><field id="owner">whatsapp</field></depends>
+                </field>
+                <field id="unsubscribe_url_prefix" type="text" translate="label comment" sortOrder="18" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Unsubscribe Button URL Prefix</label>
+                    <comment>Copy the second prefix from Saved Channel Settings. Append {{1}} only in the Meta template.</comment>
+                    <depends><field id="owner">whatsapp</field></depends>
+                </field>
+                <field id="daily_limit" type="text" translate="label comment" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Maximum Calls per UTC Day</label>
+                    <comment>Store-view attempt cap including verification and rate-limit retries. Enter 1 to 100000.</comment>
+                </field>
+                <field id="cost_units" type="text" translate="label comment" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Cost Units per Call</label>
+                    <comment>Enter 0 to 1000000 using the same units as the daily budget.</comment>
+                </field>
+                <field id="daily_budget" type="text" translate="label comment" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Cost Budget per UTC Day</label>
+                    <comment>Enter 0 to 1000000000. The store view reserves the configured cost before each attempt.</comment>
+                </field>
+            </group>
+            <group id="channel_push" translate="label" sortOrder="73" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Push Recovery</label>
+                <field id="owner" type="select" translate="label comment" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Delivery Provider</label>
+                    <comment>Select a direct provider or the optional relay. A sender change requires new verification. External Platform disables local sending.</comment>
+                    <source_model>KramKit\AbandonedCartRecovery\Model\Channel\Owner</source_model>
+                </field>
+                <field id="project_id" type="text" translate="label comment" sortOrder="11" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Firebase Project ID</label>
+                    <comment>Use the target project with the Firebase Cloud Messaging API enabled.</comment>
+                    <depends><field id="owner">firebase</field></depends>
+                </field>
+                <field id="client_email" type="text" translate="label comment" sortOrder="12" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Service Account Email</label>
+                    <comment>Copy client_email from the Google service account. Your app must provide a registration token to the shopper.</comment>
+                    <depends><field id="owner">firebase</field></depends>
+                </field>
+                <field id="private_key" type="obscure" translate="label comment" sortOrder="13" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Service Account Private Key</label>
+                    <comment>Copy the private_key value from the JSON file on one line, keeping literal \n sequences and omitting the surrounding quotes.</comment>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                    <depends><field id="owner">firebase</field></depends>
+                </field>
+                <field id="subject" type="text" translate="label comment" sortOrder="14" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>VAPID Contact</label>
+                    <comment>Enter a mailto: address or a public HTTPS contact URL for the push service.</comment>
+                    <depends><field id="owner">webpush</field></depends>
+                </field>
+                <field id="vapid_keys" type="obscure" translate="label comment" sortOrder="15" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Web Push Signing Keys</label>
+                    <comment>Generate once and save. Replacing the keys requires shoppers to subscribe again. The private key stays encrypted in Magento.</comment>
+                    <frontend_model>KramKit\AbandonedCartRecovery\Block\Adminhtml\Config\VapidKeys</frontend_model>
+                    <backend_model>KramKit\AbandonedCartRecovery\Model\Channel\Direct\VapidKeys</backend_model>
+                    <depends><field id="owner">webpush</field></depends>
+                </field>
+                <field id="daily_limit" type="text" translate="label comment" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Maximum Calls per UTC Day</label>
+                    <comment>Store-view attempt cap including verification and rate-limit retries. Enter 1 to 100000.</comment>
+                </field>
+                <field id="cost_units" type="text" translate="label comment" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Cost Units per Call</label>
+                    <comment>Enter 0 to 1000000 using the same units as the daily budget.</comment>
+                </field>
+                <field id="daily_budget" type="text" translate="label comment" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Cost Budget per UTC Day</label>
+                    <comment>Enter 0 to 1000000000. The store view reserves the configured cost before each attempt.</comment>
+                </field>
+            </group>
+            <group id="channel_status" translate="label" sortOrder="74" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Saved Channel Settings</label>
+                <field id="readiness" type="label" translate="label" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Store View Readiness</label>
+                    <frontend_model>KramKit\AbandonedCartRecovery\Block\Adminhtml\Config\Readiness</frontend_model>
+                </field>
+            </group>
+            <group id="campaign" translate="label" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Cart marketing delivery</label>
+                <field id="skip_any_unavailable" type="select" translate="label comment" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Skip carts with any unavailable item</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>By default, send only when at least one item is available and show available items only. Choose Yes to require the entire cart.</comment>
+                </field>
+                <field id="recommendations" type="select" translate="label comment" sortOrder="15" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Include cart cross-sells</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Show up to three available products linked to cart items by your catalog cross-sell rules in marketing emails.</comment>
+                </field>
+                <field id="one_click" type="select" translate="label comment" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Enable one-click unsubscribe headers</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Enable after verifying the public HTTPS endpoint and configuring DKIM to sign List-Unsubscribe and List-Unsubscribe-Post. The link in the email body always opens a confirmation page.</comment>
+                </field>
+            </group>
+            <group id="guest_series" translate="label" sortOrder="25" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Guest cart marketing</label>
+                <field id="enabled" type="select" translate="label comment" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Allow verified guest follow-ups</label>
+                    <comment>In Live mode, guests can give separate permission for marketing follow-ups for their current cart, then confirm the address. Requires HTTPS and Magento ownership of marketing email.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="first_delay" type="text" translate="label comment" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>First follow-up delay in minutes</label>
+                    <comment>Enter 15 to 10080 minutes from confirmation or the last cart activity, whichever is later.</comment>
+                    <validate>validate-digits validate-digits-range digits-range-15-10080</validate>
+                    <backend_model>KramKit\AbandonedCartRecovery\Model\Config\Backend\Delay</backend_model>
+                </field>
+                <field id="first_template" type="select" translate="label comment" sortOrder="21" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>First follow-up template</label>
+                    <comment>Use a Guest Cart Marketing template that keeps the review and unsubscribe links.</comment>
+                    <source_model>KramKit\AbandonedCartRecovery\Model\GuestSeries\Templates</source_model>
+                </field>
+                <field id="second_delay" type="text" translate="label comment" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Second follow-up delay in minutes</label>
+                    <comment>Enter 0 to omit this and later follow-ups, or 15 to 10080 minutes after the previous follow-up.</comment>
+                    <validate>validate-digits validate-digits-range digits-range-0-10080</validate>
+                    <backend_model>KramKit\AbandonedCartRecovery\Model\Config\Backend\OptionalDelay</backend_model>
+                </field>
+                <field id="second_template" type="select" translate="label comment" sortOrder="31" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Second follow-up template</label>
+                    <comment>Use a Guest Cart Marketing template that keeps the review and unsubscribe links.</comment>
+                    <source_model>KramKit\AbandonedCartRecovery\Model\GuestSeries\Templates</source_model>
+                </field>
+                <field id="third_delay" type="text" translate="label comment" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Third follow-up delay in minutes</label>
+                    <comment>Enter 0 to omit this and later follow-ups, or 15 to 10080 minutes after the second follow-up.</comment>
+                    <validate>validate-digits validate-digits-range digits-range-0-10080</validate>
+                    <backend_model>KramKit\AbandonedCartRecovery\Model\Config\Backend\OptionalDelay</backend_model>
+                </field>
+                <field id="third_template" type="select" translate="label comment" sortOrder="41" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Third follow-up template</label>
+                    <comment>Use a Guest Cart Marketing template that keeps the review and unsubscribe links.</comment>
+                    <source_model>KramKit\AbandonedCartRecovery\Model\GuestSeries\Templates</source_model>
+                </field>
+                <field id="fourth_delay" type="text" translate="label comment" sortOrder="45" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Fourth follow-up delay in minutes</label>
+                    <comment>Enter 0 to omit this follow-up, or 15 to 10080 minutes after the third follow-up.</comment>
+                    <validate>validate-digits validate-digits-range digits-range-0-10080</validate>
+                    <backend_model>KramKit\AbandonedCartRecovery\Model\Config\Backend\OptionalDelay</backend_model>
+                </field>
+                <field id="fourth_template" type="select" translate="label comment" sortOrder="46" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Fourth follow-up template</label>
+                    <comment>Use a Guest Cart Marketing template that keeps the review and unsubscribe links.</comment>
+                    <source_model>KramKit\AbandonedCartRecovery\Model\GuestSeries\Templates</source_model>
+                </field>
+                <field id="quiet_start" type="text" translate="label comment" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Quiet hours start</label>
+                    <comment>Use HH:MM in the store timezone. Identical start and end times allow delivery throughout the day.</comment>
+                </field>
+                <field id="quiet_end" type="text" translate="label comment" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Quiet hours end</label>
+                    <comment>Use HH:MM in the store timezone.</comment>
+                </field>
+                <field id="recipient_cap" type="text" translate="label comment" sortOrder="70" showInDefault="1" showInWebsite="0" showInStore="0">
+                    <label>Seven-day guest marketing frequency cap</label>
+                    <comment>Enter 1 to 4 cart marketing contacts per address across all store views. The lower published campaign cap applies when present.</comment>
+                    <validate>validate-digits validate-digits-range digits-range-1-4</validate>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>
