@@ -1,7 +1,8 @@
 # Changelog
 
-## 1.1.0
+## 1.1.0-rc.3 · 2026-12-30
 
+- Public release candidate for evaluation in an isolated Magento store. Review platform dependency advisories with security checks enabled before installation.
 - Added direct Twilio SMS, WhatsApp Cloud API, Firebase HTTP v1 and browser Web Push delivery, with encrypted credentials, per-store configuration and channel spending limits.
 - Added redacted provider diagnostics and browser permission handling for dismissed prompts, existing grants and consent withdrawal.
 - Preserved the relay provider for queued jobs during the upgrade from 1.0.0 and added the provider column to the Magento schema whitelist.
