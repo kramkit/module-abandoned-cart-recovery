@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0-rc.4 · 2026-12-30
+
+- Separate Web Push signing and encryption dependencies from Magento’s JWT packages. Use Spomky-Labs Web Push with its Lcobucci JWT provider.
+- Preserve existing VAPID keys, browser subscriptions, the AES128GCM payload format, and the configured endpoint and delivery limits. Complete the browser delivery preflight before enabling the changed adapter.
+
 ## 1.1.0-rc.3 · 2026-12-30
 
 - Public release candidate for evaluation in an isolated Magento store. Review platform dependency advisories with security checks enabled before installation.
