@@ -96,6 +96,17 @@ final class WebPushTest extends TestCase
         self::assertLessThanOrEqual(60, (int)$ttl);
         self::assertGreaterThan(0, (int)$ttl);
         self::assertMatchesRegularExpression('/\Avapid t=[A-Za-z0-9_.-]+, k=' . $config['public_key'] . '\z/', $this->header($headers, 'Authorization'));
+        $token = explode(', k=', $this->header($headers, 'Authorization'), 2)[0];
+        $jwt = (new \Lcobucci\JWT\Encoding\JoseEncoder());
+        $parsed = (new \Lcobucci\JWT\Token\Parser($jwt))->parse(substr($token, strlen('vapid t=')));
+        $publicBytes = \WebPush\Base64Url::decode($config['public_key']);
+        $key = \Lcobucci\JWT\Signer\Key\InMemory::plainText(\WebPush\Utils::publicKeyToPEM($publicBytes));
+        self::assertTrue((new \Lcobucci\JWT\Validation\Validator())->validate(
+            $parsed,
+            new \Lcobucci\JWT\Validation\Constraint\SignedWith(new \Lcobucci\JWT\Signer\Ecdsa\Sha256(), $key)
+        ));
+        self::assertSame(['https://' . parse_url(self::WNS, PHP_URL_HOST)], $parsed->claims()->get('aud'));
+        self::assertSame($config['subject'], $parsed->claims()->get('sub'));
         self::assertLessThanOrEqual(4096, strlen($body));
         self::assertGreaterThan(100, strlen($body));
         self::assertStringNotContainsString($payload['code'], $body);

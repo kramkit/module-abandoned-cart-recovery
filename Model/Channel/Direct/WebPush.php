@@ -3,24 +3,28 @@ declare(strict_types=1);
 
 namespace KramKit\AbandonedCartRecovery\Model\Channel\Direct;
 
-use GuzzleHttp\Promise\Create;
-use GuzzleHttp\Promise\PromiseInterface;
-use GuzzleHttp\Psr7\Response;
 use KramKit\AbandonedCartRecovery\Model\Channel\Protocol;
 use KramKit\AbandonedCartRecovery\Model\Channel\Transport;
-use Minishlink\WebPush\ContentEncoding;
-use Minishlink\WebPush\Subscription;
-use Minishlink\WebPush\VAPID;
-use Minishlink\WebPush\WebPush as PushClient;
-use Psr\Http\Message\RequestInterface;
-use Psr\Log\NullLogger;
+use Lcobucci\JWT\Signer\Ecdsa\Sha256;
+use Psr\Clock\ClockInterface;
+use WebPush\ExtensionManager;
+use WebPush\Notification;
+use WebPush\Payload\AES128GCM;
+use WebPush\Payload\PayloadExtension;
+use WebPush\Subscription;
+use WebPush\TTLExtension;
+use WebPush\UrgencyExtension;
+use WebPush\VAPID\LcobucciProvider;
+use WebPush\VAPID\VAPIDExtension;
 
 class WebPush
 {
     private const MAX_SUBSCRIPTION_BYTES = 2048;
     private const MAX_ENDPOINT_BYTES = 1024;
     // A 4096-byte push body includes the 86-byte aes128gcm header, delimiter and 16-byte tag.
+    private const MAX_ENCRYPTED_BYTES = 4096;
     private const MAX_PAYLOAD_BYTES = 3993;
+    private const COMPATIBILITY_PADDING_BYTES = 2820;
     private const VERIFICATION_TTL = 900;
     private const CAMPAIGN_TTL = 86400;
 
@@ -30,7 +34,7 @@ class WebPush
 
     public static function valid(#[\SensitiveParameter] array $config): bool
     {
-        return class_exists(PushClient::class) && self::auth($config) !== null;
+        return class_exists(ExtensionManager::class) && class_exists(Sha256::class) && self::auth($config) !== null;
     }
 
     public static function destination(#[\SensitiveParameter] string $input): ?string
@@ -42,12 +46,17 @@ class WebPush
     /** @return array{public_key:string, private_key:string} */
     public static function generateKeys(): array
     {
-        try {
-            $keys = VAPID::createVapidKeys();
-            return ['public_key' => $keys['publicKey'], 'private_key' => $keys['privateKey']];
-        } catch (\Throwable) {
+        $key = self::ecKey([]);
+        $details = $key ? openssl_pkey_get_details($key) : false;
+        if (!isset($details['ec']['x'], $details['ec']['y'], $details['ec']['d'])) {
             throw new \RuntimeException('Web Push keys could not be generated.');
         }
+        $x = str_pad($details['ec']['x'], 32, "\0", STR_PAD_LEFT);
+        $y = str_pad($details['ec']['y'], 32, "\0", STR_PAD_LEFT);
+        return [
+            'public_key' => self::keyString("\x04" . $x . $y),
+            'private_key' => self::keyString(str_pad($details['ec']['d'], 32, "\0", STR_PAD_LEFT))
+        ];
     }
 
     /** @return array{status:int, retry_after:string} */
@@ -79,38 +88,45 @@ class WebPush
         }
 
         $endpoint = $subscription['endpoint'];
-        $transport = $this->transport;
-        $handler = static function (RequestInterface $request) use ($endpoint, $transport): PromiseInterface {
-            if ($request->getMethod() !== 'POST' || (string)$request->getUri() !== $endpoint) {
-                throw new \UnexpectedValueException('The Web Push request is invalid.');
+        try {
+            $clock = new class implements ClockInterface {
+                public function now(): \DateTimeImmutable
+                {
+                    return new \DateTimeImmutable();
+                }
+            };
+            $receiver = Subscription::create($endpoint)
+                ->withContentEncodings(['aes128gcm'])
+                ->setKey('p256dh', $subscription['keys']['p256dh'])
+                ->setKey('auth', $subscription['keys']['auth']);
+            $message = Notification::create()
+                ->withPayload($body)
+                ->withTTL($ttl)
+                ->withUrgency($notification['purpose'] === 'verification' ? 'high' : 'normal');
+            $signature = new LcobucciProvider($auth['publicKey'], $auth['privateKey']);
+            $extensions = ExtensionManager::create()
+                ->add(new TTLExtension())
+                ->add(new UrgencyExtension())
+                ->add(VAPIDExtension::create($auth['subject'], $signature, $clock))
+                ->add(PayloadExtension::create()->addContentEncoding(
+                    AES128GCM::create($clock)->customPadding(self::COMPATIBILITY_PADDING_BYTES)
+                ));
+            $request = $extensions->process($message, $receiver);
+            $encrypted = $request->getBody();
+            if ($encrypted === null || $encrypted === '') {
+                return ['status' => 0, 'retry_after' => ''];
+            }
+            if (strlen($encrypted) > self::MAX_ENCRYPTED_BYTES) {
+                return ['status' => 413, 'retry_after' => ''];
             }
             $headers = [];
-            foreach ($request->getHeaders() as $name => $values) {
-                $headers[] = $name . ': ' . implode(', ', $values);
+            foreach ($request->getHeaders() as $name => $value) {
+                $headers[] = $name . ': ' . $value;
             }
-            $result = $transport->request($endpoint, $headers, (string)$request->getBody());
-            $retryAfter = self::retryAfter($result['retry_after']);
-            return Create::promiseFor(new Response(
-                $result['status'],
-                $retryAfter === '' ? [] : ['Retry-After' => $retryAfter]
-            ));
-        };
-
-        try {
-            $client = new PushClient(
-                ['VAPID' => $auth],
-                ['TTL' => $ttl, 'urgency' => $notification['purpose'] === 'verification' ? 'high' : 'normal'],
-                null,
-                ['handler' => $handler, 'allow_redirects' => false, 'http_errors' => false],
-                new NullLogger()
-            );
-            $report = $client->sendOneNotification(Subscription::create($subscription + [
-                'contentEncoding' => ContentEncoding::aes128gcm
-            ]), $body);
-            $response = $report->getResponse();
+            $result = $this->transport->request($endpoint, $headers, $encrypted);
             return [
-                'status' => $report->isSubscriptionExpired() ? 410 : ($response?->getStatusCode() ?? 0),
-                'retry_after' => $response?->getHeaderLine('Retry-After') ?? ''
+                'status' => $result['status'] === 404 ? 410 : $result['status'],
+                'retry_after' => self::retryAfter($result['retry_after'])
             ];
         } catch (\Throwable) {
             return ['status' => 0, 'retry_after' => ''];

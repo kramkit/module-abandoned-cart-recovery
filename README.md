@@ -1,8 +1,8 @@
 # KramKit Abandoned Cart Recovery
 
-**Release candidate 1.1.0-rc.3.** Evaluate on an isolated Magento store and verify the platform dependency lock with security checks enabled.
+**Release candidate 1.1.0-rc.4.** Evaluate on an isolated Magento store and verify the platform dependency lock with security checks enabled.
 
-**1.1.0-rc.3** adds [direct delivery through Twilio SMS, WhatsApp Cloud API, Firebase and Web Push](docs/Channels.md) to Magento Open Source 2.4.9. Manage delivery in **Stores → Configuration → KramKit → Abandoned Cart Recovery**. Direct delivery requires no merchant relay or KramKit account. Real Web Push and Firebase HTTP v1 delivery were verified with a controlled Chrome client. Real SMS and WhatsApp delivery remain unverified and require merchant provider access and controlled recipients. See [acceptance results](docs/Acceptance.md) for the tested scope.
+**1.1.0-rc.4** includes [direct delivery through Twilio SMS, WhatsApp Cloud API, Firebase and Web Push](docs/Channels.md) to Magento Open Source 2.4.9. Manage delivery in **Stores → Configuration → KramKit → Abandoned Cart Recovery**. Direct delivery requires no merchant relay or KramKit account. The previous candidate verified Web Push and Firebase HTTP v1 delivery with a controlled Chrome client. The Web Push dependency has changed in this candidate. Complete the browser delivery preflight before enabling it. Real SMS and WhatsApp delivery remain unverified and require merchant provider access and controlled recipients. See [acceptance results](docs/Acceptance.md) for the tested scope.
 
 Shoppers can request a single email, verify a guest address, or choose a separate marketing series. Merchants can review exclusions, compare campaign audiences and measure contribution against a randomized group that receives no campaign messages.
 
@@ -10,12 +10,12 @@ New installations start with one-time reminders off, guest requests and guest fo
 
 ## Install on an isolated store
 
-The tested platform is Magento Open Source 2.4.9 with MSI, MySQL 8.4, PHP 8.4 or 8.5, and a single writable database shared by checkout, sales and customer data. See [dependencies](composer.json) and [acceptance results](docs/Acceptance.md). Use HTTPS for each sending store, a configured sender, a local mail sink for evaluation, and the standard Magento cron group. Multi-database and replica-routed reads have not been qualified.
+The module targets Magento Open Source with MSI and a single writable database shared by checkout, sales and customer data. Web Push uses Spomky-Labs Web Push and Lcobucci JWT, which coexist with the official Adobe JWT provider for Magento Open Source 2.4.8-p5. See the acceptance record for the verified platform and provider scope. See [dependencies](composer.json) and [acceptance results](docs/Acceptance.md). Use HTTPS for each sending store, a configured sender, a local mail sink for evaluation, and the standard Magento cron group. Multi-database and replica-routed reads have not been qualified.
 
 Extract the archive contents into `app/code/KramKit/AbandonedCartRecovery`. Keep the manifest at the root of that directory. For this manual installation, install the Web Push library from the Magento root with Composer before enabling the module. Composer package installations already declare the dependency. Keep Composer's lock file with the store deployment.
 
 ~~~sh
-composer require 'minishlink/web-push:^10.1'
+composer require 'spomky-labs/web-push-lib:^3.3.1' 'lcobucci/jwt:^5.6.3'
 php bin/magento module:enable KramKit_AbandonedCartRecovery
 php bin/magento setup:upgrade
 php bin/magento setup:di:compile
