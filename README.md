@@ -1,6 +1,8 @@
 # KramKit Abandoned Cart Recovery
 
-**1.1.0** adds [direct delivery through Twilio SMS, WhatsApp Cloud API, Firebase and Web Push](docs/Channels.md) to Magento Open Source 2.4.9. Manage delivery in **Stores → Configuration → KramKit → Abandoned Cart Recovery**. Direct delivery requires no merchant relay or KramKit account. Real Web Push and Firebase HTTP v1 delivery were verified with a controlled Chrome client. Real SMS and WhatsApp delivery remain unverified and require merchant provider access and controlled recipients. See [acceptance results](docs/Acceptance.md) for the tested scope.
+**Release candidate 1.1.0-rc.3.** Evaluate on an isolated Magento store and verify the platform dependency lock with security checks enabled.
+
+**1.1.0-rc.3** adds [direct delivery through Twilio SMS, WhatsApp Cloud API, Firebase and Web Push](docs/Channels.md) to Magento Open Source 2.4.9. Manage delivery in **Stores → Configuration → KramKit → Abandoned Cart Recovery**. Direct delivery requires no merchant relay or KramKit account. Real Web Push and Firebase HTTP v1 delivery were verified with a controlled Chrome client. Real SMS and WhatsApp delivery remain unverified and require merchant provider access and controlled recipients. See [acceptance results](docs/Acceptance.md) for the tested scope.
 
 Shoppers can request a single email, verify a guest address, or choose a separate marketing series. Merchants can review exclusions, compare campaign audiences and measure contribution against a randomized group that receives no campaign messages.
 
